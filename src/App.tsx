@@ -229,8 +229,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <header className="border-b-2 border-ink bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+      {/* While the tour is open the app behind it is inert: nothing
+          behind the tour can be clicked, dragged, or tabbed to. The
+          tour itself is rendered outside these inert regions. */}
+      <header inert={tourOpen} className="border-b-2 border-ink bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 [padding-top:max(0.75rem,env(safe-area-inset-top,0.75rem))]">
           <Logo />
           <div>
             <h1 className="font-display text-2xl font-black uppercase leading-none tracking-tight">Reflow</h1>
@@ -240,23 +243,23 @@ export default function App() {
               The old page repeated it as a heading below and again as
               template buttons — both are gone (see Views menu). */}
           <input
-            className="ml-2 min-w-40 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-1.5 font-display text-base font-bold uppercase tracking-wide"
+            className="ml-2 min-h-11 min-w-40 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-2 font-display text-base font-bold uppercase tracking-wide"
             value={process.name}
             onChange={(e) => renameProcess(e.target.value)}
             aria-label="Process name"
           />
           <span className="font-mono text-[11px] text-ink-soft">Branch: {currentBranch.name}</span>
-          <span id="tour-health" className={`rounded-none border-2 border-ink px-2.5 py-1 font-mono text-sm font-bold ${audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'}`}>
+          <span id="tour-health" className={`flex min-h-11 items-center rounded-none border-2 border-ink px-2.5 py-1 font-mono text-sm font-bold ${audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'}`}>
             {audit.health}/100
           </span>
-          <button id="tour-optimize" type="button" onClick={handleOptimize} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
+          <button id="tour-optimize" type="button" onClick={handleOptimize} className="min-h-11 rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
             ⚡ Optimize flow
           </button>
-          <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={undo} disabled={undoStack.length === 0} className="min-h-11 rounded-none border-2 border-ink bg-paper px-3 py-2 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
           <div id="tour-views" className="relative">
-            <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" className="rounded-none border-2 border-ink bg-ink px-3 py-1.5 text-xs font-bold text-paper">
+            <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" className="min-h-11 rounded-none border-2 border-ink bg-ink px-3 py-2 text-xs font-bold text-paper">
               ☰ Views
             </button>
             {menuOpen && (
@@ -276,9 +279,9 @@ export default function App() {
         </div>
       </header>
 
-      {toast && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-none border-2 border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-lg">{toast}</div>}
+      {toast && <div className="fixed left-1/2 z-[60] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-none border-2 border-ink bg-ink px-4 py-2 text-center text-sm font-semibold text-paper shadow-lg [bottom:max(1rem,env(safe-area-inset-bottom,1rem))]">{toast}</div>}
 
-      <main className="mx-auto max-w-7xl px-4 py-5">
+      <main inert={tourOpen} className="mx-auto max-w-7xl px-4 py-5">
         {optimizeSummary && (
           <div className="mb-4 rounded-none border-2 border-ink bg-card p-3 shadow-[2px_2px_0_#000000]" role="status">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -309,7 +312,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="mt-4 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_360px]" /* md = 768px: Duo folded out gets the rail side-by-side, see src/mobile.ts */>
           <div>
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <p className="font-mono text-[11px] text-ink-soft">
@@ -360,7 +363,7 @@ export default function App() {
                   role="tab"
                   aria-selected={rail === t}
                   onClick={() => setRail(t)}
-                  className={`flex-1 rounded-none px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
+                  className={`flex min-h-11 flex-1 items-center justify-center rounded-none px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
                 >
                   {t === 'chat' ? 'AI chat' : t === 'audit' ? 'Audit' : t === 'inspect' ? 'Inspect' : 'Export'}
                 </button>
@@ -378,9 +381,9 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="border-t-2 border-ink bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.3.3 · Autosaved in this browser</span>
+      <footer inert={tourOpen} className="border-t-2 border-ink bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft [padding-bottom:max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
+          <span>Reflow 0.3.4 · Autosaved in this browser</span>
         </div>
       </footer>
 

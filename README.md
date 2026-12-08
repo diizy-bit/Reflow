@@ -176,6 +176,7 @@ src/
 
 ## Status
 
+0.3.4 — Tour Step 1 + true modal (Dec 8, 2026). Step 1 no longer targets the whole canvas: it spotlights the first step card (Step 2 moves to the second card), so on desktop the spotlight is small and START stays visible, and the camera scrolls with an explicit offset so on a narrow phone (iPhone Duo folded) the target lands centred ABOVE the docked card instead of under it — folded-out/wide behaviour unchanged. While the tour is open it is a true modal: the overlay blocks all clicks/drags, wheel/touch scrolling and scroll keys are blocked, Tab is trapped in the tour card, and header/main/footer are inert — only Next / Back / Skip / Done, Esc, and tour arrow keys work. Clicking the dim no longer closes the tour.
 0.3.3 — Tour camera fixed (Dec 8, 2026). The tour spotlight now
 actually follows: it polls for late-mounting targets (the chat panel
 after the rail switches), smooth-scrolls the target to the CENTRE of

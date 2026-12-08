@@ -12,6 +12,15 @@
  *  - the card is placed near the target, never over it;
  *  - a target is only "in view" when it is comfortably inside the
  *    viewport, with margin for the card and the header.
+ *
+ * Step 1 fix (Dec 8, Trey): Step 1 used to target the whole canvas
+ * (`tour-canvas`) — a ~2000px-tall box. On desktop, centring that box
+ * put START off-screen and the spotlight covered the header; on a
+ * narrow phone (iPhone Duo folded, ~360-400px) the docked card then
+ * covered the lower half of the spotlight. Step 1 now targets the
+ * first step card instead, and the camera centres the target in the
+ * space ABOVE the docked card on narrow screens, not in the full
+ * viewport — so the card can never cover what it is showing.
  */
 
 export interface RectLike {
@@ -31,25 +40,85 @@ export interface Viewport {
 export const SPOTLIGHT_MAX_HEIGHT_FRACTION = 0.55
 export const CARD_WIDTH = 480
 export const CARD_GAP = 18
+/** Below this width the tour card is docked at the bottom of the screen. */
+export const NARROW_BREAKPOINT = 640
+/** Gap kept between the target and the top of the docked card. */
+export const DOCK_GAP = 32
+
+export function isNarrowViewport(width: number): boolean {
+  return width < NARROW_BREAKPOINT
+}
+
+/**
+ * How much vertical space the docked card reserves at the bottom of
+ * a narrow screen, including the gap above it. The target must live
+ * entirely above this line.
+ */
+export function dockReservedHeight(cardHeight: number): number {
+  return cardHeight + DOCK_GAP
+}
 
 export function clampSpotlightRect(
   rect: RectLike,
   viewportHeight: number,
+  /** Space reserved at the bottom (docked card on narrow screens). */
+  reservedBottom = 0,
 ): { top: number; left: number; width: number; height: number } {
-  const maxHeight = Math.round(viewportHeight * SPOTLIGHT_MAX_HEIGHT_FRACTION)
+  const maxHeight = Math.min(
+    Math.round(viewportHeight * SPOTLIGHT_MAX_HEIGHT_FRACTION),
+    // On narrow screens the spotlight must also fit above the docked card.
+    reservedBottom > 0 ? Math.max(48, viewportHeight - reservedBottom - 16) : Number.POSITIVE_INFINITY,
+  )
   if (rect.height <= maxHeight) {
     return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
   }
   // Huge target (e.g. the whole canvas): spotlight the top slice of it,
   // centred in the viewport, so the card and badge still have somewhere
-  // to go and the user can see what the step is about.
+  // to go and the user can see what the step is about. On narrow
+  // screens the slice must also end above the docked card's top
+  // (viewport - cardHeight - 16 = viewport - reservedBottom + 16).
   const height = maxHeight
-  const top = Math.max(8, Math.min(rect.top, (viewportHeight - height) / 2))
+  const maxBottom =
+    reservedBottom > 0 ? viewportHeight - reservedBottom + DOCK_GAP - 16 : viewportHeight
+  const top = Math.max(8, Math.min(rect.top, maxBottom - height, (viewportHeight - height) / 2))
   return { top, left: rect.left, width: rect.width, height }
 }
 
 export function isRectInView(rect: RectLike, viewportHeight: number, margin = 80): boolean {
   return rect.top >= margin && rect.bottom <= viewportHeight - margin
+}
+
+/**
+ * The viewport-top position a target of `rectHeight` should be scrolled
+ * to. On wide screens it is centred in the full viewport. On narrow
+ * screens it is centred in the space ABOVE the docked card, so the
+ * card never covers it — this is the Step 1 folded-Duo fix.
+ */
+export function desiredTopForRect(
+  rectHeight: number,
+  viewport: Viewport,
+  cardHeight: number,
+): number {
+  if (isNarrowViewport(viewport.width)) {
+    const available = viewport.height - dockReservedHeight(cardHeight)
+    return Math.max(8, (available - rectHeight) / 2)
+  }
+  return Math.max(8, (viewport.height - rectHeight) / 2)
+}
+
+/**
+ * How far (in px, positive = scroll down) the page must move so the
+ * target's current `rect` lands at its desired top. Use with
+ * window.scrollTo — not scrollIntoView('center') — because
+ * scrollIntoView centres in the FULL viewport and ignores the docked
+ * card sitting over the bottom of a narrow screen.
+ */
+export function scrollOffsetForRect(
+  rect: RectLike,
+  viewport: Viewport,
+  cardHeight: number,
+): number {
+  return desiredTopForRect(rect.height, viewport, cardHeight) - rect.top
 }
 
 export type CardPlacement = 'below' | 'above' | 'dock'
@@ -75,7 +144,7 @@ export function chooseCardPlacement(
 
   // Narrow phones: always dock the card at the bottom. A floating card
   // near the target would cover the target on a 360px screen.
-  if (viewport.width < 640) {
+  if (isNarrowViewport(viewport.width)) {
     return { placement: 'dock', top: Math.max(8, viewport.height - cardHeight - 16), left, width: cardWidth, arrowX: null }
   }
 

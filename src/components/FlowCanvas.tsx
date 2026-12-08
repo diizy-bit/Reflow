@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { ProcessStep } from '../model/types'
 import type { Finding } from '../audit/engine'
@@ -33,7 +33,7 @@ function Connector({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         title="Add a step here"
         aria-label="Add a step here"
-        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink shadow-sm transition hover:bg-signal hover:text-ink"
+        className="relative z-10 flex h-11 w-11 items-center justify-center rounded-none border-2 border-ink bg-card text-base font-bold leading-none text-ink shadow-sm transition hover:bg-signal hover:text-ink"
       >
         +
       </button>
@@ -58,7 +58,17 @@ function EndCap({ label, tone }: { label: string; tone: 'start' | 'end' }) {
 
 export default function FlowCanvas({ steps, view, selectedId, findings, onReorder, onSelect, onMove, onDelete, onAddStepAt }: Props) {
   const [zoom, setZoom] = useState(1)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // Mobile drag (Dec 8): mouse drags on a 6px move; TOUCH drags only
+  // after a short hold (180ms, 8px tolerance). A plain PointerSensor
+  // hijacks every swipe — scrolling the page by dragging a step
+  // would start a reorder instead. The hold makes tap-vs-drag and
+  // scroll-vs-drag unambiguous on a phone, and the drag handle (not
+  // the whole card) is the only initiator.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  )
   const findingsFor = (id: string) => findings.filter((f) => f.stepId === id)
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -198,13 +208,13 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
               {steps.map((step, i) => (
                 <div key={step.id}>
                   {i > 0 && (
-                    <div className="relative flex h-7 items-center" aria-hidden>
+                    <div className="relative flex h-11 items-center" aria-hidden>
                       <button
                         type="button"
                         onClick={() => onAddStepAt(i)}
                         title="Add a step here"
                         aria-label={`Add a step before ${step.title}`}
-                        className="relative z-10 ml-[3px] flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink hover:bg-signal"
+                        className="relative z-10 ml-[3px] flex h-11 w-11 items-center justify-center rounded-none border-2 border-ink bg-card text-base font-bold leading-none text-ink hover:bg-signal"
                       >
                         +
                       </button>
@@ -237,13 +247,13 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
                   </div>
                 </div>
               ))}
-              <div className="relative flex h-7 items-center" aria-hidden>
+              <div className="relative flex h-11 items-center" aria-hidden>
                 <button
                   type="button"
                   onClick={() => onAddStepAt(steps.length)}
                   title="Add a step here"
                   aria-label="Add a step at the end"
-                  className="relative z-10 ml-[3px] flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink hover:bg-signal"
+                  className="relative z-10 ml-[3px] flex h-11 w-11 items-center justify-center rounded-none border-2 border-ink bg-card text-base font-bold leading-none text-ink hover:bg-signal"
                 >
                   +
                 </button>

@@ -40,8 +40,8 @@ export default function LibraryPanel({ process, onLoad, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/60 p-4" onClick={onClose}>
-      <div className="mt-10 w-full max-w-lg rounded-none border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#000000]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/60 p-4 [padding-top:max(1rem,env(safe-area-inset-top,1rem))] [padding-bottom:max(1rem,env(safe-area-inset-bottom,1rem))]" onClick={onClose}>
+      <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-none border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#000000]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
             <h2 className="font-display text-xl font-bold uppercase tracking-wide">Map library</h2>

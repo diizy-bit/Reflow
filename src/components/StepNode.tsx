@@ -52,10 +52,11 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
       <div className="flex items-start gap-2.5 pl-1">
         <button
           type="button"
+          data-drag-handle
           {...attributes}
           {...listeners}
           aria-label={`Drag ${step.title} to reorder`}
-          className="mt-0.5 cursor-grab touch-none select-none rounded-none px-1 font-mono text-sm leading-none text-ink-soft hover:bg-paper-deep active:cursor-grabbing"
+          className="mt-0.5 flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-none font-mono text-base leading-none text-ink-soft hover:bg-paper-deep active:cursor-grabbing"
           onClick={(e) => e.stopPropagation()}
         >
           ⠿
@@ -66,7 +67,7 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className={`font-display font-bold leading-snug text-ink ${compact ? 'text-sm' : 'text-base'}`}>{step.title}</p>
+          <p className={`break-words font-display font-bold leading-snug text-ink ${compact ? 'text-sm' : 'text-base'}`}>{step.title}</p>
           <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink-soft">
             {step.owner ? step.owner : '⚠ NO OWNER'} · {step.system} · {step.durationMinutes} min · {TYPE_LABEL[step.type] ?? step.type}
           </p>
@@ -78,9 +79,9 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-1" onClick={(e) => e.stopPropagation()}>
-          <button type="button" onClick={onMoveUp} disabled={isFirst} className="rounded-none border border-line bg-paper px-2 py-0.5 text-xs disabled:opacity-30" aria-label="Move earlier">↑</button>
-          <button type="button" onClick={onMoveDown} disabled={isLast} className="rounded-none border border-line bg-paper px-2 py-0.5 text-xs disabled:opacity-30" aria-label="Move later">↓</button>
-          <button type="button" onClick={onDelete} className="rounded-none border border-line bg-paper px-2 py-0.5 text-xs text-danger" aria-label="Delete step">✕</button>
+          <button type="button" onClick={onMoveUp} disabled={isFirst} className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-line bg-paper px-2 py-0.5 text-sm disabled:opacity-30" aria-label="Move earlier">↑</button>
+          <button type="button" onClick={onMoveDown} disabled={isLast} className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-line bg-paper px-2 py-0.5 text-sm disabled:opacity-30" aria-label="Move later">↓</button>
+          <button type="button" onClick={onDelete} className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-line bg-paper px-2 py-0.5 text-sm text-danger" aria-label="Delete step">✕</button>
         </div>
       </div>
     </div>

@@ -3,7 +3,11 @@ import { TOUR_STEPS } from '../Tour'
 import {
   chooseCardPlacement,
   clampSpotlightRect,
+  desiredTopForRect,
+  dockReservedHeight,
+  isNarrowViewport,
   isRectInView,
+  scrollOffsetForRect,
 } from '../tourLayout'
 
 describe('guided tour', () => {
@@ -31,8 +35,12 @@ describe('guided tour', () => {
 
   it('targets the real header/rail elements, not demo copy', () => {
     expect(TOUR_STEPS.map((s) => s.target)).toEqual([
-      'tour-canvas',
+      // Step 1 fix (Dec 8): Step 1 used to target the whole canvas
+      // (`tour-canvas`) — a ~2000px box that centred badly on desktop
+      // and got covered by the docked card on a folded phone. It now
+      // targets the first step card; Step 2 moves to the second card.
       'tour-step-0',
+      'tour-step-1',
       'tour-health',
       'tour-optimize',
       // The chat step targets the chat PANEL, not the tab row — the old
@@ -41,6 +49,13 @@ describe('guided tour', () => {
       'tour-chat-panel',
       'tour-views',
     ])
+  })
+
+  it('Step 1 targets a single step card, never the whole canvas', () => {
+    expect(TOUR_STEPS[0].id).toBe('map')
+    expect(TOUR_STEPS[0].target).toBe('tour-step-0')
+    expect(TOUR_STEPS[0].target).not.toBe('tour-canvas')
+    expect(TOUR_STEPS[1].target).not.toBe(TOUR_STEPS[0].target)
   })
 })
 
@@ -97,5 +112,44 @@ describe('tour camera — card placement', () => {
     const out = chooseCardPlacement({ top: 300, bottom: 400, left: 100, right: 400 }, 200, { width: 1200, height: 900 })
     expect(out.placement).toBe('below')
     expect(out.top).toBeGreaterThanOrEqual(400)
+  })
+})
+
+describe('tour camera — narrow-screen offset (iPhone Duo folded)', () => {
+  it('is a narrow viewport at Duo-folded widths, wide when folded out', () => {
+    expect(isNarrowViewport(390)).toBe(true)
+    expect(isNarrowViewport(360)).toBe(true)
+    expect(isNarrowViewport(640)).toBe(false)
+    expect(isNarrowViewport(1200)).toBe(false)
+  })
+
+  it('centres the target in the space ABOVE the docked card on narrow screens', () => {
+    // Duo folded: 390x844, card ~280px tall. Dock reserves 312px,
+    // so the usable area is 532px tall; a 120px target centres at 206.
+    const top = desiredTopForRect(120, { width: 390, height: 844 }, 280)
+    expect(top).toBe(206)
+    // And its bottom (326) is well above the dock top (844-280-16=548).
+    expect(top + 120).toBeLessThan(844 - 280 - 16)
+  })
+
+  it('centres the target in the full viewport on wide screens', () => {
+    expect(desiredTopForRect(120, { width: 1200, height: 900 }, 280)).toBe(390)
+  })
+
+  it('scroll offset moves the target to its desired top, never under the card', () => {
+    const rect = { top: 600, left: 20, width: 350, height: 120, bottom: 720, right: 370 }
+    const offset = scrollOffsetForRect(rect, { width: 390, height: 844 }, 280)
+    // Desired top 206 - current top 600 = -394 (scroll up).
+    expect(offset).toBe(-394)
+    expect(206 + 120).toBeLessThan(844 - dockReservedHeight(280))
+  })
+
+  it('clamps the spotlight to fit above the docked card on narrow screens', () => {
+    const r = { top: 100, left: 0, width: 390, height: 2000, bottom: 2100, right: 390 }
+    const out = clampSpotlightRect(r, 844, dockReservedHeight(280))
+    // 55% of 844 = 464, but above-the-card space is 844-312-16 = 516,
+    // so the 55% cap still wins — and the spotlight fits above the card.
+    expect(out.height).toBe(464)
+    expect(out.top + out.height).toBeLessThanOrEqual(844 - 280 - 16)
   })
 })

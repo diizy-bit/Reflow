@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   chooseCardPlacement,
   clampSpotlightRect,
-  isRectInView,
+  dockReservedHeight,
+  isNarrowViewport,
+  scrollOffsetForRect,
   type CardPosition,
   type RectLike,
 } from './tourLayout'
@@ -18,18 +20,24 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
+    // Step 1 fix (Dec 8, Trey): this used to target the whole canvas
+    // (`tour-canvas`) — a ~2000px box. On desktop, centring that box
+    // put START off-screen and the spotlight covered the header; on a
+    // folded iPhone Duo the docked card covered the spotlight. It now
+    // targets the first step card: small, specific, and the same
+    // element in every view. Step 2 moves to the second step card.
     id: 'map',
-    target: 'tour-canvas',
+    target: 'tour-step-0',
     title: 'Your map',
-    body: 'A Reflow map is your process, in order. Each step has an owner, a system, and a time.',
-    cue: 'the whole map',
+    body: 'A Reflow map is your process, in order — starting here. Each step has an owner, a system, and a time.',
+    cue: 'step 1 — where your map starts',
   },
   {
     id: 'reorder',
-    target: 'tour-step-0',
+    target: 'tour-step-1',
     title: 'Reorder a step',
     body: 'Drag a step by its handle, or use the arrows. The audit re-runs on every move.',
-    cue: 'step 1',
+    cue: 'step 2',
   },
   {
     id: 'audit',
@@ -69,29 +77,25 @@ interface Props {
 
 type Spotlight = { top: number; left: number; width: number; height: number }
 
+/** Best-effort card height before the card has been measured. */
+const ESTIMATED_CARD_HEIGHT = 280
+
 /**
- * Professional first-run tour — the camera now actually follows.
+ * Professional first-run tour — the camera actually follows, and
+ * while it is open it is a TRUE MODAL: nothing behind it can be
+ * clicked, dragged, edited, or scrolled. Only the tour's own
+ * controls work (Next / Back / Skip / Done, Esc, tour arrow keys).
+ * The highlighted target is for looking at, not touching.
  *
- * What was broken (Dec 8, Trey): the old tour scrolled with
- * `block: 'nearest'`, measured the target once 350ms later, and never
- * re-measured. On a phone the spotlight was routinely off-screen, on
- * the wrong element, or pointing at a panel that had not mounted yet
- * (the chat rail switches in App after the step changes). The card
- * also sat fixed at the bottom, far from the target, with no cue for
- * where to look next.
- *
- * Fixed camera:
- *  - poll for the target (up to ~1.2s) so rail switches can settle,
- *    then smooth-scroll it to the CENTRE of the viewport;
- *  - re-measure at 250ms and 550ms after the scroll, on every scroll
- *    and resize, and via ResizeObserver on the target itself;
- *  - if the user scrolls the target out of view, re-centre it after
- *    a short idle pause;
- *  - the spotlight is a real cutout (a huge box-shadow dims everything
- *    outside it), with a pulsing ring and a numbered badge on the
- *    target, and the card is placed NEAR the target with an arrow
- *    pointing at it — or docked at the bottom on narrow phones, with
- *    a "look here" cue naming the target.
+ * Camera (fixed Dec 8, twice): the old tour scrolled with
+ * `block: 'nearest'`, measured the target once 350ms later, and
+ * never re-measured. v0.3.3 centred the target and re-measured, but
+ * Step 1 still targeted the whole canvas and on a narrow phone the
+ * docked card covered the spotlight — scrollIntoView('center')
+ * centres in the FULL viewport and ignores the card sitting over
+ * the bottom of the screen. The camera now scrolls with an explicit
+ * offset (see tourLayout.scrollOffsetForRect) so the target lands
+ * centred in the space ABOVE the docked card on narrow screens.
  */
 export default function Tour({ step, onStep, onClose }: Props) {
   const current = TOUR_STEPS[step]
@@ -99,6 +103,11 @@ export default function Tour({ step, onStep, onClose }: Props) {
   const [cardPos, setCardPos] = useState<CardPosition | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
   const recenterTimer = useRef<number | null>(null)
+
+  const cardHeight = useCallback(
+    () => cardRef.current?.offsetHeight ?? ESTIMATED_CARD_HEIGHT,
+    [],
+  )
 
   const measure = useCallback((): RectLike | null => {
     const el = document.getElementById(current.target)
@@ -109,12 +118,14 @@ export default function Tour({ step, onStep, onClose }: Props) {
   }, [current.target])
 
   const applyRect = useCallback((r: RectLike) => {
-    setSpot(clampSpotlightRect(r, window.innerHeight))
+    // On narrow screens the spotlight must fit above the docked card.
+    const reserved = isNarrowViewport(window.innerWidth) ? dockReservedHeight(ESTIMATED_CARD_HEIGHT) : 0
+    setSpot(clampSpotlightRect(r, window.innerHeight, reserved))
   }, [])
 
   // Camera: find the target (it may mount late, e.g. the chat panel
-  // after App switches the rail), centre it, then keep measuring
-  // until its position has settled.
+  // after App switches the rail), centre it in the USABLE viewport,
+  // then keep measuring until its position has settled.
   useEffect(() => {
     let cancelled = false
     const timers: number[] = []
@@ -134,7 +145,14 @@ export default function Tour({ step, onStep, onClose }: Props) {
     const centre = () => {
       const el = document.getElementById(current.target)
       if (!el) return false
-      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 && r.height === 0) return false
+      // Explicit offset scroll, not scrollIntoView('center'): on a
+      // narrow phone the target must land above the docked card.
+      const offset = scrollOffsetForRect(r, { width: window.innerWidth, height: window.innerHeight }, cardHeight())
+      if (Math.abs(offset) > 2) {
+        window.scrollTo({ top: window.scrollY + offset, behavior: 'smooth' })
+      }
       return true
     }
 
@@ -165,7 +183,13 @@ export default function Tour({ step, onStep, onClose }: Props) {
       const r = measure()
       if (!r) return
       applyRect(r)
-      if (!isRectInView(r, window.innerHeight)) {
+      // A target is only "in view" when it sits fully in the usable
+      // area — above the docked card on narrow screens.
+      const usableBottom = isNarrowViewport(window.innerWidth)
+        ? window.innerHeight - dockReservedHeight(cardHeight())
+        : window.innerHeight
+      const inView = r.top >= 80 && r.bottom <= usableBottom - 8
+      if (!inView) {
         if (recenterTimer.current) window.clearTimeout(recenterTimer.current)
         recenterTimer.current = window.setTimeout(() => {
           if (cancelled) return
@@ -193,13 +217,13 @@ export default function Tour({ step, onStep, onClose }: Props) {
       window.removeEventListener('resize', onResize)
       observer?.disconnect()
     }
-  }, [current.target, measure, applyRect])
+  }, [current.target, measure, applyRect, cardHeight])
 
   // Card placement: near the spotlight, measured from the real card.
   useEffect(() => {
     if (!spot) return
     const place = () => {
-      const height = cardRef.current?.offsetHeight ?? 240
+      const height = cardRef.current?.offsetHeight ?? ESTIMATED_CARD_HEIGHT
       setCardPos(
         chooseCardPlacement(
           { top: spot.top, bottom: spot.top + spot.height, left: spot.left, right: spot.left + spot.width },
@@ -213,29 +237,109 @@ export default function Tour({ step, onStep, onClose }: Props) {
     return () => window.removeEventListener('resize', place)
   }, [spot, step])
 
+  // TRUE MODAL LOCK: while the tour is open, nothing behind it can
+  // be used. Blocks user scrolling (wheel / touch / scroll keys),
+  // traps Tab focus inside the tour card, and blocks Escape-except-
+  // close / tour arrow keys. The tour's own programmatic scroll
+  // (window.scrollTo in centre()) is NOT a user gesture, so the
+  // camera still works. Restored fully on unmount.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight' && step < TOUR_STEPS.length - 1) onStep(step + 1)
-      if (e.key === 'ArrowLeft' && step > 0) onStep(step - 1)
+    const card = () => cardRef.current
+    const insideCard = (t: EventTarget | null) =>
+      t instanceof Node && !!card()?.contains(t)
+
+    const onWheel = (e: WheelEvent) => {
+      if (!insideCard(e.target)) e.preventDefault()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    const onTouchMove = (e: TouchEvent) => {
+      if (!insideCard(e.target)) e.preventDefault()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+        return
+      }
+      if (e.key === 'ArrowRight' && step < TOUR_STEPS.length - 1) {
+        e.preventDefault()
+        onStep(step + 1)
+        return
+      }
+      if (e.key === 'ArrowLeft' && step > 0) {
+        e.preventDefault()
+        onStep(step - 1)
+        return
+      }
+      // Tab: trap focus inside the card.
+      if (e.key === 'Tab') {
+        const el = card()
+        if (!el) return
+        const focusables = Array.from(
+          el.querySelectorAll<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'),
+        ).filter((n) => !n.hasAttribute('disabled'))
+        if (focusables.length === 0) {
+          e.preventDefault()
+          return
+        }
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+        return
+      }
+      // Scroll keys (Space / PageUp / PageDown / Home / End) must not
+      // scroll the page behind the tour — unless focus is on a tour
+      // button, where Space/Enter is the button itself.
+      if ([' ', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) && !insideCard(e.target)) {
+        e.preventDefault()
+      }
+    }
+    // Focus the card's primary action on open so Tab starts inside.
+    const nextBtn = card()?.querySelector<HTMLElement>('button[data-tour-primary]')
+    nextBtn?.focus()
+
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('wheel', onWheel, { capture: true })
+      document.removeEventListener('touchmove', onTouchMove, { capture: true })
+      document.removeEventListener('keydown', onKey, true)
+    }
   }, [step, onStep, onClose])
 
   const last = step === TOUR_STEPS.length - 1
   const next = last ? null : TOUR_STEPS[step + 1]
-  // Fallback card position while the spotlight is still settling:
-  // docked at the bottom, so the card is never missing.
+  // Fallback card position while the spotlight is still settling.
+  // On narrow screens this is the dock, with room left above it for
+  // the target — never centred over the target.
   const cardStyle: React.CSSProperties = cardPos
     ? { top: cardPos.top, left: cardPos.left, width: cardPos.width }
     : { bottom: 16, left: '50%', transform: 'translateX(-50%)', width: 'min(92vw, 480px)' }
 
   return (
-    <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label={`Tour, step ${step + 1} of ${TOUR_STEPS.length}`}>
+    <div
+      className="fixed inset-0 z-[80]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Tour, step ${step + 1} of ${TOUR_STEPS.length}`}
+      // The overlay itself swallows pointer input: nothing behind it
+      // — including the highlighted step — can be clicked or dragged.
+      // Only the tour card (below) receives pointer events.
+      onPointerDown={(e) => {
+        if (!(e.target as Element).closest?.('[data-tour-card]')) e.preventDefault()
+      }}
+    >
       {/* Dim everything except the spotlight. The spotlight div below
-          carries a 9999px box-shadow, so the dim is a real cutout. */}
-      <div className="absolute inset-0 bg-ink/10" aria-hidden onClick={onClose} />
+          carries a 9999px box-shadow, so the dim is a real cutout.
+          Clicking the dim does NOT close the tour — only Skip / Done /
+          Esc close it, so a stray tap cannot dismiss it mid-step. */}
+      <div className="absolute inset-0 bg-ink/10" aria-hidden />
       {spot && (
         <div
           className="pointer-events-none absolute rounded-none border-[3px] border-signal"
@@ -256,6 +360,7 @@ export default function Tour({ step, onStep, onClose }: Props) {
       )}
       <div
         ref={cardRef}
+        data-tour-card
         className="absolute rounded-none border-2 border-ink bg-card p-4 shadow-[4px_4px_0_#000000]"
         style={cardStyle}
       >
@@ -305,6 +410,7 @@ export default function Tour({ step, onStep, onClose }: Props) {
           </button>
           <button
             type="button"
+            data-tour-primary
             onClick={() => (last ? onClose() : onStep(step + 1))}
             autoFocus
             className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]"

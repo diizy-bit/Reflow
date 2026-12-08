@@ -86,7 +86,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`rounded-none px-3 py-1.5 text-xs font-semibold ${
+            className={`flex min-h-11 items-center rounded-none px-3 py-1.5 text-xs font-semibold ${
               mode === m ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'
             }`}
           >
@@ -119,13 +119,13 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             }}
           >
             <input
-              className="min-w-0 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-2 text-sm"
+              className="min-h-11 min-w-0 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-2 text-sm"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder='Try "move payment before contract"…'
               aria-label="Ask the local assistant"
             />
-            <button type="submit" className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Send</button>
+            <button type="submit" className="min-h-11 rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Send</button>
           </form>
         </div>
       )}

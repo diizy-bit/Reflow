@@ -32,6 +32,42 @@ body {
   font-family: "Archivo", "Arial Narrow", system-ui, sans-serif;
 }
 
+/* Mobile (Dec 8, Trey — iPhone Duo folded + folded out): no horizontal
+   overflow, thumb-sized targets, safe-area / notch handling, and no
+   jank from animations the user did not ask for. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100dvh;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Drag handles must not trigger page scroll while dragging, but the
+   rest of a step card must still scroll the page on touch. */
+[data-drag-handle] {
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-pulse-ring {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tour card on a phone: leave room for the home indicator. */
+[data-tour-card] {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+}
+
 /* Square grid for the canvas — a control surface, not a blank void.
    C's grid discipline, light grey on white (not a dark console). */
 .grid-lines {

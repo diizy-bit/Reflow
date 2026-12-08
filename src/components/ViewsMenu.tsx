@@ -46,7 +46,7 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
   }, [onClose])
 
   return (
-    <div ref={ref} className="absolute right-0 top-full z-50 mt-2 w-72 rounded-none border-2 border-ink bg-card p-3 shadow-[4px_4px_0_#000000]" role="menu" aria-label="Views and settings">
+    <div ref={ref} className="absolute right-0 top-full z-50 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-none border-2 border-ink bg-card p-3 shadow-[4px_4px_0_#000000] max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:mt-0 max-sm:max-h-[85dvh] max-sm:w-full max-sm:border-b-0 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))]" role="menu" aria-label="Views and settings">
       <p className="font-display text-xs font-bold uppercase tracking-widest text-ink-soft">View</p>
       <div className="mt-2 flex flex-col gap-1">
         {VIEWS.map((v) => (
@@ -56,7 +56,7 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
             role="menuitemradio"
             aria-checked={view === v.id}
             onClick={() => onViewChange(v.id)}
-            className={`rounded-none border-2 px-3 py-2 text-left ${view === v.id ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-ink'}`}
+            className={`min-h-11 rounded-none border-2 px-3 py-2 text-left ${view === v.id ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-ink'}`}
           >
             <span className="block text-sm font-bold">{v.label}{view === v.id ? ' ✓' : ''}</span>
             <span className={`block text-xs ${view === v.id ? 'text-paper/70' : 'text-ink-soft'}`}>{v.blurb}</span>
@@ -75,7 +75,7 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
               onLoadTemplate(JSON.parse(JSON.stringify(p)) as Process)
               onClose()
             }}
-            className={`rounded-none border-2 px-3 py-2 text-left ${p.id === currentProcessId ? 'border-ink bg-signal text-ink' : 'border-line bg-paper text-ink hover:border-ink'}`}
+            className={`min-h-11 rounded-none border-2 px-3 py-2 text-left ${p.id === currentProcessId ? 'border-ink bg-signal text-ink' : 'border-line bg-paper text-ink hover:border-ink'}`}
           >
             <span className="block text-sm font-bold">{p.name}{p.id === currentProcessId ? ' — current' : ''}</span>
             <span className="block text-xs text-ink-soft">{p.description}</span>
@@ -85,14 +85,14 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
 
       <p className="mt-4 font-display text-xs font-bold uppercase tracking-widest text-ink-soft">Maps</p>
       <div className="mt-2 flex flex-col gap-1">
-        <button type="button" role="menuitem" onClick={() => { onOpenLibrary(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Library — saved maps</button>
-        <button type="button" role="menuitem" onClick={() => { onOpenBranches(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Branches — what-if versions</button>
-        <button type="button" role="menuitem" onClick={() => { onOpenImport(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Import — paste an SOP</button>
+        <button type="button" role="menuitem" onClick={() => { onOpenLibrary(); onClose() }} className="min-h-11 rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Library — saved maps</button>
+        <button type="button" role="menuitem" onClick={() => { onOpenBranches(); onClose() }} className="min-h-11 rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Branches — what-if versions</button>
+        <button type="button" role="menuitem" onClick={() => { onOpenImport(); onClose() }} className="min-h-11 rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Import — paste an SOP</button>
       </div>
 
       <p className="mt-4 font-display text-xs font-bold uppercase tracking-widest text-ink-soft">Help</p>
       <div className="mt-2 flex flex-col gap-1">
-        <button type="button" role="menuitem" onClick={() => { onTakeTour(); onClose() }} className="rounded-none border-2 border-ink bg-signal px-3 py-2 text-left text-sm font-bold text-ink">Take the tour</button>
+        <button type="button" role="menuitem" onClick={() => { onTakeTour(); onClose() }} className="min-h-11 rounded-none border-2 border-ink bg-signal px-3 py-2 text-left text-sm font-bold text-ink">Take the tour</button>
       </div>
     </div>
   )
