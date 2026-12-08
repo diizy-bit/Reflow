@@ -366,7 +366,11 @@ export default function App() {
                 </button>
               ))}
             </div>
-            {rail === 'chat' && <ChatPanel process={process} onChatApplied={onChatApplied} onLoadProcess={loadProcess} />}
+            {rail === 'chat' && (
+              <div id="tour-chat-panel">
+                <ChatPanel process={process} onChatApplied={onChatApplied} onLoadProcess={loadProcess} />
+              </div>
+            )}
             {rail === 'audit' && <AuditPanel audit={audit} />}
             {rail === 'inspect' && (selected ? <StepInspector step={selected} onChange={updateStep} /> : <p className="rounded-none border-2 border-dashed border-line bg-card p-4 text-sm text-ink-soft">Select a step on the canvas to inspect and edit it.</p>)}
             {rail === 'export' && <ExportPanel process={process} />}
@@ -376,7 +380,7 @@ export default function App() {
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.3.2 · Autosaved in this browser</span>
+          <span>Reflow 0.3.3 · Autosaved in this browser</span>
         </div>
       </footer>
 

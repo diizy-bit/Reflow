@@ -176,6 +176,17 @@ src/
 
 ## Status
 
+0.3.3 — Tour camera fixed (Dec 8, 2026). The tour spotlight now
+actually follows: it polls for late-mounting targets (the chat panel
+after the rail switches), smooth-scrolls the target to the CENTRE of
+the viewport, re-measures on scroll/resize and via ResizeObserver,
+and re-centres if the user scrolls away. The spotlight is a real
+cutout (box-shadow dims everything outside it) with a pulsing ring
+and a numbered badge on the target; the card sits NEAR the target
+with an arrow pointing at it (docked at the bottom on phones) and a
+"Look at …" cue plus a "Next: …" preview, so it is always clear
+where to look. The chat step now targets the chat panel, not the tab
+row; the whole-canvas spotlight is capped at 55% of viewport height.
 0.3.2 — Professional polish + guided tour (Dec 8, 2026). The
 "Try these tests" panel, the first-run hint banner, and all scattered
 explainer notes are gone — the page is clean, features are
