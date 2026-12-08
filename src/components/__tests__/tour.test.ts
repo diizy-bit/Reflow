@@ -3,6 +3,7 @@ import { TOUR_STEPS } from '../Tour'
 import {
   chooseCardPlacement,
   clampSpotlightRect,
+  clampedScrollTop,
   desiredTopForRect,
   dockReservedHeight,
   isNarrowViewport,
@@ -41,7 +42,12 @@ describe('guided tour', () => {
       // targets the first step card; Step 2 moves to the second card.
       'tour-step-0',
       'tour-step-1',
-      'tour-health',
+      // Step 3 fix (Dec 8): Step 3 used to target `tour-health`, the
+      // tiny badge in the header — after Steps 1-2 scrolled the page
+      // down that badge sat far above the viewport, and the inverted
+      // scroll offset sent the camera to the bottom of the page on
+      // desktop. It now targets the Live audit panel itself.
+      'tour-audit-panel',
       'tour-optimize',
       // The chat step targets the chat PANEL, not the tab row — the old
       // target (tour-chat, the tablist) highlighted the wrong thing and
@@ -56,6 +62,12 @@ describe('guided tour', () => {
     expect(TOUR_STEPS[0].target).toBe('tour-step-0')
     expect(TOUR_STEPS[0].target).not.toBe('tour-canvas')
     expect(TOUR_STEPS[1].target).not.toBe(TOUR_STEPS[0].target)
+  })
+
+  it('Step 3 targets the Live audit panel, never the header health badge', () => {
+    expect(TOUR_STEPS[2].id).toBe('audit')
+    expect(TOUR_STEPS[2].target).toBe('tour-audit-panel')
+    expect(TOUR_STEPS[2].target).not.toBe('tour-health')
   })
 })
 
@@ -139,8 +151,11 @@ describe('tour camera — narrow-screen offset (iPhone Duo folded)', () => {
   it('scroll offset moves the target to its desired top, never under the card', () => {
     const rect = { top: 600, left: 20, width: 350, height: 120, bottom: 720, right: 370 }
     const offset = scrollOffsetForRect(rect, { width: 390, height: 844 }, 280)
-    // Desired top 206 - current top 600 = -394 (scroll up).
-    expect(offset).toBe(-394)
+    // Step 3 fix (Dec 8): the sign was inverted and a test codified
+    // it. A target BELOW the viewport (top 600, desired 206) needs
+    // scrolling DOWN (+394) to bring it up to 206 — the old code
+    // returned -394 and scrolled the wrong way.
+    expect(offset).toBe(394)
     expect(206 + 120).toBeLessThan(844 - dockReservedHeight(280))
   })
 
@@ -151,5 +166,46 @@ describe('tour camera — narrow-screen offset (iPhone Duo folded)', () => {
     // so the 55% cap still wins — and the spotlight fits above the card.
     expect(out.height).toBe(464)
     expect(out.top + out.height).toBeLessThanOrEqual(844 - 280 - 16)
+  })
+})
+
+describe('tour camera — Step 3 on desktop (Dec 8 regression)', () => {
+  it('a target ABOVE the viewport scrolls UP, never down to the bottom', () => {
+    // Step 3's old target, the header health badge, after Steps 1-2
+    // had scrolled the page down: rect.top ≈ -1000 on a 1200x900
+    // desktop. Desired top for a 44px badge is (900-44)/2 = 428.
+    // Correct offset is rect.top - desired = -1428 (scroll up to the
+    // top). The old inverted code returned +1428 and scrolled the
+    // page all the way to the bottom.
+    const rect = { top: -1000, left: 900, width: 80, height: 44, bottom: -956, right: 980 }
+    const offset = scrollOffsetForRect(rect, { width: 1200, height: 900 }, 280)
+    expect(offset).toBe(-1428)
+    expect(offset).toBeLessThan(0)
+  })
+
+  it('a target BELOW the viewport on desktop scrolls DOWN to centre it', () => {
+    // Audit panel below the fold: top 1200, height 400, desired
+    // (900-400)/2 = 250 → offset +950.
+    const rect = { top: 1200, left: 800, width: 360, height: 400, bottom: 1600, right: 1160 }
+    expect(scrollOffsetForRect(rect, { width: 1200, height: 900 }, 280)).toBe(950)
+  })
+
+  it('the audit panel centres in the viewport on desktop, not at the bottom', () => {
+    // 400px-tall audit panel on a 1200x900 desktop centres at 250.
+    expect(desiredTopForRect(400, { width: 1200, height: 900 }, 280)).toBe(250)
+  })
+
+  it('the audit panel centres above the docked card on a folded Duo', () => {
+    // 400px panel, Duo folded 390x844, card 280: usable area is
+    // 844-312 = 532, so the panel centres at (532-400)/2 = 66.
+    expect(desiredTopForRect(400, { width: 390, height: 844 }, 280)).toBe(66)
+  })
+
+  it('clampedScrollTop never scrolls past the top or the bottom of the document', () => {
+    expect(clampedScrollTop(800, -1428, 2000)).toBe(0)
+    expect(clampedScrollTop(800, 5000, 2000)).toBe(2000)
+    expect(clampedScrollTop(800, 200, 2000)).toBe(1000)
+    // A short document has no scroll room at all.
+    expect(clampedScrollTop(0, 500, 0)).toBe(0)
   })
 })

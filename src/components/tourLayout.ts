@@ -112,13 +112,39 @@ export function desiredTopForRect(
  * window.scrollTo — not scrollIntoView('center') — because
  * scrollIntoView centres in the FULL viewport and ignores the docked
  * card sitting over the bottom of a narrow screen.
+ *
+ * Step 3 fix (Dec 8, Trey): this used to return
+ * `desiredTop - rect.top` — the sign was inverted, and a test
+ * codified it. A target BELOW the viewport (rect.top 600, desired
+ * 206) needs scrolling DOWN (+394) to bring it up, but the old code
+ * returned -394 (scroll up, target moves further down). Worse, a
+ * target ABOVE the viewport — Step 3's health badge in the header
+ * after Steps 1-2 had scrolled the page down, rect.top ≈ -1000 —
+ * returned a large POSITIVE offset (≈ +1400) and scrolled the page
+ * all the way to the bottom on desktop. Correct offset is
+ * `rect.top - desiredTop`: the element's document position is
+ * scrollY + rect.top, and the scroll position that puts it at the
+ * desired top is (scrollY + rect.top) - desiredTop.
  */
 export function scrollOffsetForRect(
   rect: RectLike,
   viewport: Viewport,
   cardHeight: number,
 ): number {
-  return desiredTopForRect(rect.height, viewport, cardHeight) - rect.top
+  return rect.top - desiredTopForRect(rect.height, viewport, cardHeight)
+}
+
+/**
+ * Clamp a proposed scroll position so the camera can never overshoot
+ * past the top or the bottom of the document — even if the offset
+ * was miscalculated, Step 3 must never land at the bottom of the page.
+ */
+export function clampedScrollTop(
+  currentScrollY: number,
+  offset: number,
+  maxScroll: number,
+): number {
+  return Math.max(0, Math.min(currentScrollY + offset, Math.max(0, maxScroll)))
 }
 
 export type CardPlacement = 'below' | 'above' | 'dock'

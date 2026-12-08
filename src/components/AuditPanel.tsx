@@ -3,7 +3,7 @@ import type { AuditResult } from '../audit/engine'
 export default function AuditPanel({ audit }: { audit: AuditResult }) {
   const colour = audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'
   return (
-    <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
+    <section id="tour-audit-panel" className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-base font-bold uppercase tracking-wide">Live audit</h2>
         <span className={`rounded-none px-3 py-1 font-mono text-sm font-bold ${colour}`}>{audit.health}/100</span>

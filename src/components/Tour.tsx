@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   chooseCardPlacement,
   clampSpotlightRect,
+  clampedScrollTop,
   dockReservedHeight,
   isNarrowViewport,
   scrollOffsetForRect,
@@ -40,11 +41,19 @@ export const TOUR_STEPS: TourStep[] = [
     cue: 'step 2',
   },
   {
+    // Step 3 fix (Dec 8, Trey): this used to target `tour-health` —
+    // the tiny health badge in the header. After Steps 1-2 had
+    // scrolled the page down, that badge sat far ABOVE the viewport,
+    // and the (then inverted) scroll offset sent the camera all the
+    // way to the bottom of the page on desktop. It now targets the
+    // Live audit panel itself — the thing the step is actually about,
+    // a real content panel in the rail that can be centred — and the
+    // body says so. The header badge is still visible in the panel.
     id: 'audit',
-    target: 'tour-health',
+    target: 'tour-audit-panel',
     title: 'Read the audit',
-    body: 'This is the health score. Open the Audit tab for the exact flags behind it.',
-    cue: 'the health score',
+    body: 'This is the live audit — the health score and the exact flags behind it, for the current order.',
+    cue: 'the live audit panel',
   },
   {
     id: 'optimize',
@@ -149,9 +158,12 @@ export default function Tour({ step, onStep, onClose }: Props) {
       if (r.width === 0 && r.height === 0) return false
       // Explicit offset scroll, not scrollIntoView('center'): on a
       // narrow phone the target must land above the docked card.
+      // The offset is clamped to the document so the camera can
+      // never overshoot to the bottom of the page (Step 3 fix).
       const offset = scrollOffsetForRect(r, { width: window.innerWidth, height: window.innerHeight }, cardHeight())
       if (Math.abs(offset) > 2) {
-        window.scrollTo({ top: window.scrollY + offset, behavior: 'smooth' })
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+        window.scrollTo({ top: clampedScrollTop(window.scrollY, offset, maxScroll), behavior: 'smooth' })
       }
       return true
     }

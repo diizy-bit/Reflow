@@ -383,7 +383,7 @@ export default function App() {
 
       <footer inert={tourOpen} className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft [padding-bottom:max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
-          <span>Reflow 0.3.4 · Autosaved in this browser</span>
+          <span>Reflow 0.3.5 · Autosaved in this browser</span>
         </div>
       </footer>
 
