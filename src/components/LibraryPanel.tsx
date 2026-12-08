@@ -45,7 +45,6 @@ export default function LibraryPanel({ process, onLoad, onClose }: Props) {
         <div className="flex items-start justify-between">
           <div>
             <h2 className="font-display text-xl font-bold uppercase tracking-wide">Map library</h2>
-            <p className="mt-1 text-xs text-ink-soft">Saved in this browser (localStorage). No account, no server — your maps stay yours.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close library" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
         </div>

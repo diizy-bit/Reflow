@@ -27,7 +27,6 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
         <div className="flex items-start justify-between">
           <div>
             <h2 className="font-display text-xl font-bold uppercase tracking-wide">Branches — what-if versions</h2>
-            <p className="mt-1 text-xs text-ink-soft">Branch the current map, edit it independently, compare it against Main, and promote it when it wins. Main is never touched until you promote.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close branches" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
         </div>

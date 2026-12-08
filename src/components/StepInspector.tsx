@@ -20,10 +20,8 @@ export default function StepInspector({ step, onChange }: Props) {
     <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
       <h2 className="font-display text-base font-bold uppercase tracking-wide">Step inspector</h2>
       {amount && (
-        <p className="mt-2 rounded-none border border-line bg-paper p-2 text-xs leading-relaxed text-ink-soft">
-          <strong className="text-ink">Smart check:</strong> detected {`$${amount.value.toLocaleString()}`} in this title.
-          An owner does not clear a money check — a high-value money-out still needs an
-          approval gate by a different owner before it.
+        <p className="mt-2 rounded-none border border-line bg-paper p-2 font-mono text-xs text-ink-soft">
+          Detected {`$${amount.value.toLocaleString()}`}
         </p>
       )}
       <label className="mt-3 block text-xs font-semibold text-ink-soft">Title

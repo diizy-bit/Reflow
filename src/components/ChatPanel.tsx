@@ -31,7 +31,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'reflow',
-      text: 'Local assistant — no key, works offline. I move, add, delete and audit steps, and I simulate "what breaks if…" before anything changes. For a real Claude or ChatGPT read, use the Paste-in tab.',
+      text: 'Local assistant. Ask me to move, add, or audit steps.',
     },
   ])
   const [input, setInput] = useState('')
@@ -71,9 +71,6 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
   return (
     <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
       <h2 className="font-display text-base font-bold uppercase tracking-wide">AI chat</h2>
-      <p className="mt-0.5 text-xs text-ink-soft">
-        Works with the Claude and ChatGPT you already pay for. No Reflow AI subscription, no API key stored here.
-      </p>
 
       <div className="mt-3 flex gap-1" role="tablist" aria-label="AI chat mode">
         {(
@@ -94,7 +91,6 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             }`}
           >
             {label}
-            {m === 'connected' ? ' · soon' : ''}
           </button>
         ))}
       </div>
@@ -131,18 +127,11 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             />
             <button type="submit" className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Send</button>
           </form>
-          <p className="mt-2 text-[11px] text-ink-soft">
-            Local mode parses commands and runs the same audit engine as the canvas. It never calls an AI service.
-          </p>
         </div>
       )}
 
       {mode === 'paste' && (
         <div className="mt-3 flex flex-col gap-2 text-sm">
-          <p className="text-xs leading-relaxed text-ink-soft">
-            <strong className="text-ink">1.</strong> Copy the map + prompt, paste it into your Claude or ChatGPT chat.
-            <strong className="text-ink"> 2.</strong> Paste their reply back below and import it — Reflow validates the JSON, shows the diff, and re-audits it.
-          </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => copy('prompt', prompt)} className="rounded-none bg-ink px-3 py-1.5 text-xs font-bold text-paper">
               {copied === 'prompt' ? 'Copied ✓' : 'Copy map + prompt'}
@@ -191,12 +180,8 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
 
       {mode === 'connected' && (
         <div className="mt-3 rounded-none border border-dashed border-line bg-paper p-3 text-sm leading-relaxed">
-          <p className="font-bold">Connected mode — coming next, not live yet.</p>
-          <p className="mt-1 text-xs text-ink-soft">
-            This is where Claude (via MCP) and ChatGPT (via a GPT Action) will read and write your maps directly — still using the subscriptions you
-            already pay for, still no Reflow AI key. The contract is written up in <code className="font-mono">src/ai/MCP.md</code> and{' '}
-            <code className="font-mono">src/ai/CHATGPT.md</code>. Until then, Local and Paste-in are the real paths — nothing here is faked as a live connection.
-          </p>
+          <p className="font-bold">Connected mode</p>
+          <p className="mt-1 text-xs text-ink-soft">Claude and ChatGPT read and write maps directly. Not live yet.</p>
         </div>
       )}
     </section>

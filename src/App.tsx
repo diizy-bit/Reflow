@@ -9,7 +9,7 @@ import FlowCanvas, { DEFAULT_VIEW, type ViewMode } from './components/FlowCanvas
 import StepInspector from './components/StepInspector'
 import AuditPanel from './components/AuditPanel'
 import ExportPanel from './components/ExportPanel'
-import TestPanel from './components/TestPanel'
+import Tour from './components/Tour'
 import ChatPanel from './components/ChatPanel'
 import LibraryPanel from './components/LibraryPanel'
 import ImportPanel from './components/ImportPanel'
@@ -25,7 +25,7 @@ function clone<T>(v: T): T {
 }
 
 const BRANCHES_KEY = 'reflow.branches.v1'
-const HINT_KEY = 'reflow.seen-hint-v2'
+const TOUR_KEY = 'reflow.tour-seen-v1'
 
 function initialBranches(): Branch[] {
   const shared = decodeShareFromHash(window.location.hash)
@@ -62,13 +62,41 @@ export default function App() {
   const [modal, setModal] = useState<'library' | 'import' | 'branches' | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [optimizeSummary, setOptimizeSummary] = useState<OptimizeResult | null>(null)
-  const [hintDismissed, setHintDismissed] = useState(() => {
+  const [tourOpen, setTourOpen] = useState(false)
+  const [tourStep, setTourStep] = useState(0)
+
+  // First run only: open the guided tour. It is dismissible, and
+  // "Take the tour" in the Views menu replays it any time.
+  useEffect(() => {
     try {
-      return localStorage.getItem(HINT_KEY) === '1'
+      if (!localStorage.getItem(TOUR_KEY)) setTourOpen(true)
     } catch {
-      return false
+      // Ignore.
     }
-  })
+  }, [])
+
+  // The tour highlights one element at a time — switch the rail so
+  // the highlighted panel is the one on screen.
+  useEffect(() => {
+    if (!tourOpen) return
+    if (tourStep === 4) setRail('chat')
+    else setRail('audit')
+  }, [tourOpen, tourStep])
+
+  const closeTour = () => {
+    setTourOpen(false)
+    try {
+      localStorage.setItem(TOUR_KEY, '1')
+    } catch {
+      // Ignore.
+    }
+  }
+
+  const startTour = () => {
+    setMenuOpen(false)
+    setTourStep(0)
+    setTourOpen(true)
+  }
 
   const currentBranch = branches.find((b) => b.id === currentBranchId) ?? branches[0]
   const process = currentBranch.process
@@ -199,15 +227,6 @@ export default function App() {
     flash(`Promoted "${branch.name}" to Main — health ${runAudit(promoted).health}/100`)
   }
 
-  const dismissHint = () => {
-    setHintDismissed(true)
-    try {
-      localStorage.setItem(HINT_KEY, '1')
-    } catch {
-      // Ignore.
-    }
-  }
-
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="border-b-2 border-ink bg-card">
@@ -227,16 +246,16 @@ export default function App() {
             aria-label="Process name"
           />
           <span className="font-mono text-[11px] text-ink-soft">Branch: {currentBranch.name}</span>
-          <span className={`rounded-none border-2 border-ink px-2.5 py-1 font-mono text-sm font-bold ${audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'}`} title="Audit health — shown here once, not repeated in the rail">
+          <span id="tour-health" className={`rounded-none border-2 border-ink px-2.5 py-1 font-mono text-sm font-bold ${audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'}`}>
             {audit.health}/100
           </span>
-          <button type="button" onClick={handleOptimize} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
+          <button id="tour-optimize" type="button" onClick={handleOptimize} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
             ⚡ Optimize flow
           </button>
           <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
-          <div className="relative">
+          <div id="tour-views" className="relative">
             <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" className="rounded-none border-2 border-ink bg-ink px-3 py-1.5 text-xs font-bold text-paper">
               ☰ Views
             </button>
@@ -249,6 +268,7 @@ export default function App() {
                 onOpenLibrary={() => setModal('library')}
                 onOpenBranches={() => setModal('branches')}
                 onOpenImport={() => setModal('import')}
+                onTakeTour={startTour}
                 onClose={() => setMenuOpen(false)}
               />
             )}
@@ -259,16 +279,6 @@ export default function App() {
       {toast && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-none border-2 border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-lg">{toast}</div>}
 
       <main className="mx-auto max-w-7xl px-4 py-5">
-        {!hintDismissed && (
-          <div className="mb-4 flex items-start justify-between gap-3 rounded-none border-2 border-gold bg-gold/15 p-3 text-sm leading-relaxed">
-            <p>
-              <strong>How this works:</strong> guided flow, not a blank canvas. Drag a step, tap <strong>+</strong> between steps to add one there,
-              or tell the chat what to change. Every move re-runs the audit. If it breaks, you see it.
-            </p>
-            <button type="button" onClick={dismissHint} className="shrink-0 rounded-none border border-line bg-card px-2 py-1 text-xs font-bold">Got it ✕</button>
-          </div>
-        )}
-
         {optimizeSummary && (
           <div className="mb-4 rounded-none border-2 border-ink bg-card p-3 shadow-[2px_2px_0_#000000]" role="status">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -309,8 +319,8 @@ export default function App() {
             <p className="mb-3 text-xs text-ink-soft">{process.description}</p>
 
             {process.steps.length === 0 ? (
-              <div className="grid-lines rounded-none border-2 border-dashed border-line bg-paper-deep p-6">
-                <p className="font-display text-xl font-bold uppercase tracking-wide">Start from a template — not from nothing.</p>
+              <div className="rounded-none border-2 border-dashed border-line bg-paper-deep p-6">
+                <p className="font-display text-xl font-bold uppercase tracking-wide">No steps yet</p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-3">
                   {SAMPLE_PROCESSES.map((p) => (
                     <button key={p.id} type="button" onClick={() => loadProcess(p)} className="rounded-none border-2 border-ink bg-card p-3 text-left shadow-[2px_2px_0_#000000] hover:bg-paper">
@@ -321,11 +331,12 @@ export default function App() {
                   ))}
                 </div>
                 <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
-                  Or paste in an SOP instead
+                  Import
                 </button>
               </div>
             ) : (
-              <FlowCanvas
+              <div id="tour-canvas">
+                <FlowCanvas
                 steps={process.steps}
                 view={view}
                 selectedId={selectedId}
@@ -336,15 +347,12 @@ export default function App() {
                 onDelete={deleteStep}
                 onAddStepAt={addStepAt}
               />
+              </div>
             )}
-
-            <div className="mt-4">
-              <TestPanel onLoad={loadProcess} />
-            </div>
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className="flex gap-1" role="tablist" aria-label="Side panel">
+            <div id="tour-chat" className="flex gap-1" role="tablist" aria-label="Side panel">
               {(['chat', 'audit', 'inspect', 'export'] as RailTab[]).map((t) => (
                 <button
                   key={t}
@@ -368,10 +376,11 @@ export default function App() {
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.3.1 · Autosaved in this browser</span>
-          <span>Portable JSON — same map in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
+          <span>Reflow 0.3.2 · Autosaved in this browser</span>
         </div>
       </footer>
+
+      {tourOpen && <Tour step={tourStep} onStep={setTourStep} onClose={closeTour} />}
 
       {modal === 'library' && <LibraryPanel process={process} onLoad={loadProcess} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportPanel onLoad={loadProcess} onClose={() => setModal(null)} />}

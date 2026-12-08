@@ -40,6 +40,7 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
 
   return (
     <div
+      id={`tour-step-${index}`}
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`relative w-full rounded-none border-2 bg-card text-left shadow-[2px_2px_0_#000000] ${

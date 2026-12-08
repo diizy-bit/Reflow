@@ -11,6 +11,7 @@ interface Props {
   onOpenLibrary: () => void
   onOpenBranches: () => void
   onOpenImport: () => void
+  onTakeTour: () => void
   onClose: () => void
 }
 
@@ -26,7 +27,7 @@ const VIEWS: { id: ViewMode; label: string; blurb: string }[] = [
  * branches, import. The header keeps only the essentials — title,
  * health, Optimize, Undo — so the page stops repeating itself.
  */
-export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoadTemplate, onOpenLibrary, onOpenBranches, onOpenImport, onClose }: Props) {
+export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoadTemplate, onOpenLibrary, onOpenBranches, onOpenImport, onTakeTour, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
         ))}
       </div>
 
-      <p className="mt-4 font-display text-xs font-bold uppercase tracking-widest text-ink-soft">Template — start here</p>
+      <p className="mt-4 font-display text-xs font-bold uppercase tracking-widest text-ink-soft">Templates</p>
       <div className="mt-2 flex flex-col gap-1">
         {SAMPLE_PROCESSES.map((p) => (
           <button
@@ -87,6 +88,11 @@ export default function ViewsMenu({ view, onViewChange, currentProcessId, onLoad
         <button type="button" role="menuitem" onClick={() => { onOpenLibrary(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Library — saved maps</button>
         <button type="button" role="menuitem" onClick={() => { onOpenBranches(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Branches — what-if versions</button>
         <button type="button" role="menuitem" onClick={() => { onOpenImport(); onClose() }} className="rounded-none border-2 border-line bg-paper px-3 py-2 text-left text-sm font-bold hover:border-ink">Import — paste an SOP</button>
+      </div>
+
+      <p className="mt-4 font-display text-xs font-bold uppercase tracking-widest text-ink-soft">Help</p>
+      <div className="mt-2 flex flex-col gap-1">
+        <button type="button" role="menuitem" onClick={() => { onTakeTour(); onClose() }} className="rounded-none border-2 border-ink bg-signal px-3 py-2 text-left text-sm font-bold text-ink">Take the tour</button>
       </div>
     </div>
   )

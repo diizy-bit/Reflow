@@ -176,6 +176,14 @@ src/
 
 ## Status
 
+0.3.2 — Professional polish + guided tour (Dec 8, 2026). The
+"Try these tests" panel, the first-run hint banner, and all scattered
+explainer notes are gone — the page is clean, features are
+self-evident from their labels. In their place: a proper first-run
+guided tour (6 steps: map → reorder → audit → Optimize → AI chat →
+save/share/branch), one highlighted element at a time, progress
+indicator, Skip, replayable from ☰ Views → Take the tour. Connected
+mode stays as a labelled chat mode, with no tutorial text around it.
 0.3.1 — Redundancy cut + Views menu + Optimize flow (Dec 8, 2026). The
 template name appears once (the editable title in the header); the
 template picker, view switcher, Library / Branches / Import all live

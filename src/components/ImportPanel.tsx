@@ -42,7 +42,6 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
         <div className="flex items-start justify-between">
           <div>
             <h2 className="font-display text-xl font-bold uppercase tracking-wide">Import a process</h2>
-            <p className="mt-1 text-xs text-ink-soft">Paste an SOP or a list of steps — Reflow builds a draggable map from it. Owners and systems are guessed from keywords where the text gives a clue, and left blank otherwise.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close import" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
         </div>

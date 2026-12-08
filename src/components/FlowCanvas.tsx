@@ -132,11 +132,9 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
 
   if (steps.length === 0) {
     return (
-      <div className="grid-lines rounded-none border-2 border-dashed border-line bg-paper-deep p-8 text-center">
-        <p className="font-display text-xl font-bold uppercase tracking-wide">No steps yet — that's fine.</p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
-          Start from a template below, paste in an SOP, or add your first step. Reflow lays the flow out for you — you never start from a blank void.
-        </p>
+      <div className="rounded-none border-2 border-dashed border-line bg-paper-deep p-8 text-center">
+        <p className="font-display text-xl font-bold uppercase tracking-wide">No steps yet</p>
+        <button type="button" onClick={() => onAddStepAt(0)} className="mt-4 rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Add first step</button>
       </div>
     )
   }
@@ -149,8 +147,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
     })
     return (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <div className="mb-2 flex items-center justify-between">
-          <p className="font-mono text-[11px] text-ink-soft">Swimlanes by owner — drag a step to another lane to reassign it.</p>
+        <div className="mb-2 flex items-center justify-end">
           {zoomBar}
         </div>
         <div className="grid-lines overflow-x-auto rounded-none border-2 border-ink bg-paper-deep p-3" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
@@ -193,9 +190,6 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
     // everywhere else (PointerSensor, vertical sort).
     return (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <p className="mb-2 font-mono text-[11px] text-ink-soft">
-          Timeline — one column, top to bottom. Drag a step by its handle, or tap + on the spine to add one there.
-        </p>
         <div className="rounded-none border-2 border-ink bg-card px-4 py-4 sm:px-6">
           <SortableContext items={steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
             <div className="relative">
@@ -264,12 +258,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <div className="mb-2 flex items-center justify-between">
-        <p className="font-mono text-[11px] text-ink-soft">
-          {view === 'flow'
-            ? 'Guided flow — drag a step, or tap + between steps to add one there.'
-            : 'List view — same map, plain order. Switch to Flow for the connected view.'}
-        </p>
+      <div className="mb-2 flex items-center justify-end">
         {zoomBar}
       </div>
       <div className="grid-lines rounded-none border-2 border-ink bg-paper-deep px-3 py-4" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
