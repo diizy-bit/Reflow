@@ -28,7 +28,7 @@ function Connector({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         title="Add a step here"
         aria-label="Add a step here"
-        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-signal shadow-sm transition hover:bg-signal hover:text-[#0E1113]"
+        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink shadow-sm transition hover:bg-signal hover:text-ink"
       >
         +
       </button>
@@ -42,7 +42,7 @@ function EndCap({ label, tone }: { label: string; tone: 'start' | 'end' }) {
     <div className="mx-auto flex w-full max-w-xl justify-center">
       <span
         className={`rounded-none border-2 px-4 py-1 font-mono text-[11px] font-semibold tracking-widest ${
-          tone === 'start' ? 'border-pine bg-pine text-[#0E1113]' : 'border-ink bg-ink text-paper'
+          tone === 'start' ? 'border-pine bg-pine text-ink' : 'border-ink bg-ink text-paper'
         }`}
       >
         {label}
@@ -121,7 +121,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
       <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))} className="px-2 py-0.5 font-bold">−</button>
       <span className="w-11 text-center font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
       <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(1.4, +(z + 0.1).toFixed(2)))} className="px-2 py-0.5 font-bold">+</button>
-      <button type="button" onClick={() => setZoom(1)} className="border-l border-line px-2 py-0.5 text-[11px] font-semibold text-signal">Reset</button>
+      <button type="button" onClick={() => setZoom(1)} className="border-l border-line bg-signal px-2 py-0.5 text-[11px] font-bold text-ink">Reset</button>
     </div>
   )
 
@@ -158,7 +158,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
                   <div className="w-32 shrink-0">
                     <p className="font-display text-sm font-bold">{owner}</p>
                     <p className="font-mono text-[11px] text-ink-soft">{laneSteps.length} steps · {laneMins} min</p>
-                    <button type="button" onClick={() => onAddStepAt(steps.findIndex((s) => s.id === laneSteps[laneSteps.length - 1].id) + 1, owner === 'Unassigned' ? '' : owner)} className="mt-2 rounded-none border border-ink px-2 py-0.5 text-[11px] font-semibold text-signal">+ Add here</button>
+                    <button type="button" onClick={() => onAddStepAt(steps.findIndex((s) => s.id === laneSteps[laneSteps.length - 1].id) + 1, owner === 'Unassigned' ? '' : owner)} className="mt-2 rounded-none border border-ink bg-signal px-2 py-0.5 text-[11px] font-bold text-ink">+ Add here</button>
                   </div>
                   <SortableContext items={laneSteps.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
                     <div className="flex flex-1 items-stretch gap-2 overflow-x-auto pb-1">

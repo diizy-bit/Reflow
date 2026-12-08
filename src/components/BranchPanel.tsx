@@ -48,7 +48,7 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
                 setName('')
               }
             }}
-            className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]"
+            className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]"
           >
             Branch current map
           </button>
@@ -62,7 +62,7 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
               <li key={b.id} className={`flex items-center justify-between gap-2 rounded-none border-2 px-3 py-2 ${isCurrent ? 'border-signal bg-paper' : 'border-line bg-paper'}`}>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">
-                    {b.name} {isCurrent && <span className="rounded-none bg-signal px-1.5 py-0.5 text-[10px] text-[#0E1113]">CURRENT</span>}
+                    {b.name} {isCurrent && <span className="rounded-none bg-signal px-1.5 py-0.5 text-[10px] text-ink">CURRENT</span>}
                   </p>
                   <p className="font-mono text-[11px] text-ink-soft">
                     {b.process.steps.length} steps · health {audit.health}/100 · {audit.totalDurationMinutes} min · from {b.parentName ?? '—'}
@@ -74,7 +74,7 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
                   )}
                   {b.id !== 'main' && (
                     <>
-                      <button type="button" onClick={() => onPromote(b.id)} className="rounded-none bg-pine px-2 py-1 text-xs font-bold text-[#0E1113]">Promote to Main</button>
+                      <button type="button" onClick={() => onPromote(b.id)} className="rounded-none bg-pine px-2 py-1 text-xs font-bold text-ink">Promote to Main</button>
                       <button type="button" onClick={() => onDelete(b.id)} className="rounded-none border border-line bg-card px-2 py-1 text-xs text-danger">Delete</button>
                     </>
                   )}

@@ -34,7 +34,7 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
   const hasError = findings.some((f) => f.severity === 'error')
   const hasWarning = findings.some((f) => f.severity === 'warning')
   const moneyOut = /pay|refund|wire|payout|reimburse/i.test(step.title) && !/collect|receive/i.test(step.title)
-  const typeColour = TYPE_COLOURS[step.type] ?? '#E6EBE8'
+  const typeColour = TYPE_COLOURS[step.type] ?? '#111111'
 
   return (
     <div
@@ -67,7 +67,7 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {amount && <span className="rounded-none border border-ink bg-paper px-1.5 py-0.5 font-mono text-[11px] font-semibold">${amount.value.toLocaleString()}</span>}
-            {moneyOut && <span className="rounded-none bg-signal px-1.5 py-0.5 text-[11px] font-semibold text-[#0E1113]">Money out — needs approval</span>}
+            {moneyOut && <span className="rounded-none bg-signal px-1.5 py-0.5 text-[11px] font-semibold text-ink">Money out — needs approval</span>}
             {hasError && <span className="rounded-none bg-danger px-1.5 py-0.5 text-[11px] font-semibold text-white">Audit: problem</span>}
             {!hasError && hasWarning && <span className="rounded-none bg-gold px-1.5 py-0.5 text-[11px] font-semibold text-ink">Audit: check</span>}
           </div>

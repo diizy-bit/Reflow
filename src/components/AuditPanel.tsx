@@ -1,7 +1,7 @@
 import type { AuditResult } from '../audit/engine'
 
 export default function AuditPanel({ audit }: { audit: AuditResult }) {
-  const colour = audit.health >= 90 ? 'bg-pine text-[#0E1113]' : audit.health >= 70 ? 'bg-gold text-[#0E1113]' : 'bg-danger text-white'
+  const colour = audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'
   return (
     <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
       <div className="flex items-center justify-between">
@@ -13,7 +13,7 @@ export default function AuditPanel({ audit }: { audit: AuditResult }) {
         {audit.errors.length} errors · {audit.warnings.length} warnings
       </p>
       {audit.findings.length === 0 ? (
-        <p className="mt-3 rounded-none border border-pine bg-pine/10 p-3 text-sm text-pine">Clean — no audit flags on the current order.</p>
+        <p className="mt-3 rounded-none border-2 border-ink bg-signal p-3 text-sm font-semibold text-ink">Clean — no audit flags on the current order.</p>
       ) : (
         <ul className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto">
           {audit.findings.map((f) => (

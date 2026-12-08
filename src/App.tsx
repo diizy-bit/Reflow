@@ -199,7 +199,7 @@ export default function App() {
             onChange={(e) => renameProcess(e.target.value)}
             aria-label="Process name"
           />
-          <span className="rounded-none border-2 border-pine bg-pine/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-pine">
+          <span className="rounded-none border-2 border-ink bg-signal px-2.5 py-1 font-mono text-[11px] font-semibold text-ink">
             Branch: {currentBranch.name}
           </span>
           <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
@@ -220,7 +220,7 @@ export default function App() {
           <div className="flex gap-1">
             <button type="button" onClick={() => setModal('library')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Library</button>
             <button type="button" onClick={() => setModal('branches')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Branches</button>
-            <button type="button" onClick={() => setModal('import')} className="rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Import</button>
+            <button type="button" onClick={() => setModal('import')} className="rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-ink shadow-[2px_2px_0_#000000]">Import</button>
           </div>
         </div>
       </header>
@@ -270,11 +270,11 @@ export default function App() {
                     <button key={p.id} type="button" onClick={() => loadProcess(p)} className="rounded-none border-2 border-ink bg-card p-3 text-left shadow-[2px_2px_0_#000000] hover:bg-paper">
                       <span className="font-display text-sm font-bold">{p.name}</span>
                       <span className="mt-1 block text-xs text-ink-soft">{p.description}</span>
-                      <span className="mt-2 block font-mono text-[11px] text-signal">{p.steps.length} steps →</span>
+                      <span className="mt-2 block w-fit bg-signal px-1 font-mono text-[11px] font-bold text-ink">{p.steps.length} steps →</span>
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">
+                <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
                   Or paste in an SOP instead
                 </button>
               </div>
@@ -323,7 +323,7 @@ export default function App() {
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.2.1 · Branch: {currentBranch.name} · Autosaved in this browser</span>
+          <span>Reflow 0.2.2 · Branch: {currentBranch.name} · Autosaved in this browser</span>
           <span>Portable JSON — same map in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
         </div>
       </footer>

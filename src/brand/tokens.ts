@@ -1,39 +1,40 @@
 /**
  * Reflow brand tokens — the single source of truth for look and feel.
  *
- * HYBRID (picked Dec 8, 2026): Direction D's logo + colours, Direction C's
- * vibe. "Control Room by night": a dark pro-tool console, one mint signal
- * colour, Swiss discipline — square corners, one type family used hard,
- * blunt copy, a strict grid. No gradients, no glassmorphism, no rounded
- * softness, no generic AI dark-mode clichés.
+ * DIRECTION C — THE CONTROL ROOM (picked Dec 8, 2026, after the dark
+ * C+D hybrid failed in full). Trey: the full dark D skin was "too
+ * flashbang" — the dark on the light is bad. D was good on a sheet,
+ * but seeing it in full doesn't work. So C is now the whole brand:
+ * white background, black text/structure, acid yellow as the ONE
+ * signal accent, used sparingly — a highlight, never a whole block.
  *
- * C (The Control Room) contributed: black/white discipline, square
- * corners, Archivo at heavy weights, hierarchy from size + weight alone,
- * blunt voice ("Two faults. Fix them.").
- * D (The Night Console) contributed: the dark console base, the mint
- * signal colour, JetBrains Mono for data, and the "r_" terminal logo.
+ * C contributed: white/black discipline, square corners, Archivo at
+ * heavy weights, hierarchy from size + weight alone, blunt voice
+ * ("Two faults. Fix them."), JetBrains Mono for data.
+ * D contributed only the logo *concept*: the "r_" terminal prompt
+ * mark Trey liked best — here remade in C colours (yellow r_ on a
+ * black square tile) so it reads on white.
  *
  * Colours are duplicated in index.css (@theme) so Tailwind classes
- * (bg-paper, text-ink, bg-signal…) stay in sync with these values.
- * The class names are the v0.2 names, remapped to the hybrid values —
- * paper is now the dark console, ink is now the light text.
+ * (bg-paper, text-ink, bg-signal...) stay in sync with these values.
+ * * The old mint accent and dark console palette are gone entirely.
  */
 export const BRAND = {
-  console: '#0E1113', // D — page background, the dark console
-  panel: '#1C2321', // D — cards / panels
-  panelDeep: '#151A18', // D — canvas wells, deeper surface
-  paper: '#0E1113', // console background (legacy token name, remapped)
-  paperDeep: '#151A18', // deeper surface (legacy token name, remapped)
-  card: '#1C2321', // step cards / panels (legacy token name, remapped)
-  ink: '#E6EBE8', // D — primary text, light on console
-  inkSoft: '#8FA39B', // secondary text, muted sage-grey
-  line: '#2E3835', // hairlines, grid lines
-  signal: '#3DDC97', // D — mint, the ONE accent: actions, the route, go
-  signalDeep: '#1FA36B',
-  gold: '#FFB454', // D — warning amber: approvals, warnings, faults
-  pine: '#3DDC97', // healthy / go — mint, same as signal by design
+  console: '#FFFFFF', // legacy token name, remapped to C white
+  panel: '#FFFFFF', // legacy token name, remapped to C white
+  panelDeep: '#F2F2EF', // deeper surface: light warm grey well
+  paper: '#FFFFFF', // page background — white
+  paperDeep: '#F2F2EF', // canvas wells, deeper surface
+  card: '#FFFFFF', // step cards / panels
+  ink: '#111111', // primary text / structure — black
+  inkSoft: '#5A5A55', // secondary text, warm grey (readable on white)
+  line: '#D8D8D0', // hairlines, grid lines — light grey
+  signal: '#FFE600', // C — acid yellow, the ONE accent: actions, go, highlight
+  signalDeep: '#D9B800', // deeper yellow for hover/pressed
+  gold: '#FFB454', // warning amber: approvals, warnings, faults
+  pine: '#FFE600', // healthy / go — acid yellow, same as signal by design (black text on it)
   clay: '#FFB454',
-  danger: '#FF5C57', // errors — hard red, not a second accent colour
+  danger: '#D92D20', // errors — hard red, readable on white (was #FF5C57)
 } as const
 
 export const TYPE_COLOURS: Record<string, string> = {
@@ -41,6 +42,6 @@ export const TYPE_COLOURS: Record<string, string> = {
   approval: BRAND.gold,
   decision: BRAND.signal,
   payment: BRAND.gold,
-  communication: '#8FA39B',
+  communication: '#5A5A55',
   automated: BRAND.signal,
 } as const

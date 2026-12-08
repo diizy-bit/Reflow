@@ -95,33 +95,43 @@ Verified reference cases (also unit-tested in
   (health, cycle time, handoffs, errors/warnings, added/removed/moved
   steps), promote to Main when it wins.
 
-## Brand — hybrid, picked Dec 8, 2026
+## Brand — Direction C, The Control Room (Dec 8, 2026)
 
-Trey picked from four brand sheets: **C and D are the favourites**.
-The hybrid takes **D's logo and colours** and **C's vibe**:
-**"Control Room by night."**
+Trey picked from four brand sheets: **C and D were the favourites** —
+D's logo, D's colours, C's vibe. The first attempt was a hybrid,
+"Control Room by night": D's dark console + mint, C's Swiss structure.
+**It failed in full.** Trey: the dark was too flashbang, the dark on
+the light is bad — D was good on a sheet, but seeing it in full
+doesn't work. So the hybrid was dropped and **C is now the whole
+brand, light mode**.
 
-- **From D (The Night Console):** the dark pro-tool base — console
-  `#0E1113`, panel `#1C2321`, panel-deep `#151A18`, text `#E6EBE8` —
-  and the mint signal `#3DDC97`, the one accent colour. Warning amber
-  `#FFB454` for approvals/faults, hard red `#FF5C57` for errors.
-  The logo is D's mark: a mint `r_` terminal prompt on a graphite
-  square tile (`src/brand/Logo.tsx`).
-- **From C (The Control Room):** the vibe — Swiss discipline. Square
-  corners everywhere (no border radius), one type family used hard,
-  hierarchy from size and weight alone, a strict square grid on the
-  canvas, blunt copy ("Move the step. See what breaks." / "Two faults.
-  Fix them."). No softness, no decoration.
+- **The skin:** white background `#FFFFFF`, black text/structure
+  `#111111`, acid yellow `#FFE600` as the ONE signal accent — used
+  sparingly, as a highlight on buttons, badges and the START cap,
+  never as a whole block or background. Light warm-grey wells
+  `#F2F2EF`, hairlines `#D8D8D0`, secondary text `#5A5A55`.
+- **The logo:** D's mark, remade in C — the `r_` terminal prompt
+  Trey liked best, now acid yellow on a black square tile
+  (`src/brand/Logo.tsx`), so it reads on white.
+- **The vibe (C):** Swiss discipline. Square corners everywhere
+  (no border radius), one type family used hard, hierarchy from size
+  and weight alone, a strict square grid on the canvas, blunt copy
+  ("Move the step. See what breaks." / "Two faults. Fix them.").
+  Black inverted blocks are used only for small elements (selected
+  tabs, code export, END cap) — never as the page.
 - **Type:** Archivo (display + UI, 600–900, uppercase headings) and
   JetBrains Mono for data — amounts, scores, diffs, labels.
 - **Voice:** blunt and factual. "Diff: +1 step, −43 health. Cause:
   ungated payment." Never "Supercharge your workflow synergy."
+- **States:** warning amber `#FFB454` for approvals/faults, hard red
+  `#D92D20` for errors (readable on white).
 - Deliberately avoided: purple/blue gradients, glassmorphism,
-  rounded-everything, Inter-on-white, and generic AI dark-mode clichés.
-  Dark-only by design — this is a control surface, not a document.
+  rounded-everything, Inter-on-white, generic AI dark-mode clichés,
+  and the full-dark "flashbang" look.
 
 Tokens live in `src/brand/tokens.ts` and `src/index.css` (`@theme`).
-The v0.2 warm-paper look (Direction A) is fully replaced.
+The v0.2 warm-paper look (Direction A) and the v0.2.1 dark hybrid
+are both fully replaced.
 
 ## Run it
 
@@ -156,7 +166,7 @@ src/
 
 ## Status
 
-0.2.1 — hybrid brand (C vibe + D logo/colours: "Control Room by night"),
-guided flow canvas (Flow / Lanes / List), AI chat
+0.2.2 — Direction C brand (white / black / acid yellow, D logo remade
+in C), guided flow canvas (Flow / Lanes / List), AI chat
 (Local + Paste-in, Connected documented), library + share links, SOP import,
 branches with compare/promote, 37 tests. Private repo; Vercel site public.

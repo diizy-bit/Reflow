@@ -129,7 +129,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
               placeholder='Try "move payment before contract"…'
               aria-label="Ask the local assistant"
             />
-            <button type="submit" className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Send</button>
+            <button type="submit" className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Send</button>
           </form>
           <p className="mt-2 text-[11px] text-ink-soft">
             Local mode parses commands and runs the same audit engine as the canvas. It never calls an AI service.
@@ -164,7 +164,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             />
           </label>
           {pasteError && <p className="rounded-none bg-danger/10 p-2 text-xs text-danger">{pasteError}</p>}
-          <button type="button" onClick={importReply} className="self-start rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">
+          <button type="button" onClick={importReply} className="self-start rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-ink shadow-[2px_2px_0_#000000]">
             Read reply &amp; show diff
           </button>
           {pasteDiff && (
@@ -180,7 +180,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
                   setPasteDiff(null)
                   setReplyText('')
                 }}
-                className="mt-2 rounded-none bg-pine px-3 py-1.5 text-xs font-bold text-[#0E1113]"
+                className="mt-2 rounded-none bg-pine px-3 py-1.5 text-xs font-bold text-ink"
               >
                 Apply this version to the canvas
               </button>

@@ -1,24 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  /* Hybrid brand (C vibe + D colours/logo), Dec 8 2026. Token names are
-     the v0.2 names, remapped: paper is now the dark console, ink is now
-     the light text. */
-  --color-console: #0e1113;
-  --color-panel: #1c2321;
-  --color-mint: #3ddc97;
-  --color-paper: #0e1113;
-  --color-paper-deep: #151a18;
-  --color-card: #1c2321;
-  --color-ink: #e6ebe8;
-  --color-ink-soft: #8fa39b;
-  --color-line: #2e3835;
-  --color-signal: #3ddc97;
-  --color-signal-deep: #1fa36b;
+  /* Direction C — The Control Room, Dec 8 2026. White, black, acid
+     yellow. The dark C+D hybrid ("Control Room by night") was dropped:
+     full dark was too flashbang. Yellow is a sparing highlight. */
+  --color-console: #ffffff;
+  --color-panel: #ffffff;
+  --color-paper: #ffffff;
+  --color-paper-deep: #f2f2ef;
+  --color-card: #ffffff;
+  --color-ink: #111111;
+  --color-ink-soft: #5a5a55;
+  --color-line: #d8d8d0;
+  --color-signal: #ffe600;
+  --color-signal-deep: #d9b800;
   --color-gold: #ffb454;
-  --color-pine: #3ddc97;
+  --color-pine: #ffe600;
   --color-clay: #ffb454;
-  --color-danger: #ff5c57;
+  --color-danger: #d92d20;
   /* C: one family, used hard. Archivo for display + UI, JetBrains Mono
      for data (amounts, scores, diffs, labels). No serif, no italics. */
   --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
@@ -28,21 +27,21 @@
 
 html,
 body {
-  background: #0e1113;
-  color: #e6ebe8;
+  background: #ffffff;
+  color: #111111;
   font-family: "Archivo", "Arial Narrow", system-ui, sans-serif;
 }
 
 /* Square grid for the canvas — a control surface, not a blank void.
-   C's grid discipline on D's dark console. */
+   C's grid discipline, light grey on white (not a dark console). */
 .grid-lines {
   background-image:
-    linear-gradient(#1c2321 1px, transparent 1px),
-    linear-gradient(90deg, #1c2321 1px, transparent 1px);
+    linear-gradient(#e8e8e2 1px, transparent 1px),
+    linear-gradient(90deg, #e8e8e2 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 ::selection {
-  background: #3ddc97;
-  color: #0e1113;
+  background: #ffe600;
+  color: #111111;
 }

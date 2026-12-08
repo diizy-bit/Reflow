@@ -57,7 +57,7 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
         />
         {error && <p className="mt-2 rounded-none bg-danger/10 p-2 text-xs text-danger">{error}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" onClick={buildFromDoc} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Build map from text</button>
+          <button type="button" onClick={buildFromDoc} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Build map from text</button>
           <label className="cursor-pointer rounded-none border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">
             Import JSON file
             <input
@@ -90,7 +90,7 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
                 onLoad(result.process)
                 onClose()
               }}
-              className="mt-3 rounded-none bg-pine px-4 py-1.5 text-xs font-bold text-[#0E1113]"
+              className="mt-3 rounded-none bg-pine px-4 py-1.5 text-xs font-bold text-ink"
             >
               Load this map
             </button>

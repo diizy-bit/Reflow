@@ -57,7 +57,7 @@ export default function LibraryPanel({ process, onLoad, onClose }: Props) {
             onChange={(e) => setName(e.target.value)}
             aria-label="Name for this map"
           />
-          <button type="button" onClick={saveCurrent} className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Save current map</button>
+          <button type="button" onClick={saveCurrent} className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">Save current map</button>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
