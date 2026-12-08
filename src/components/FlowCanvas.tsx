@@ -5,7 +5,12 @@ import type { ProcessStep } from '../model/types'
 import type { Finding } from '../audit/engine'
 import StepNode from './StepNode'
 
-export type ViewMode = 'flow' | 'lanes' | 'list'
+export type ViewMode = 'timeline' | 'flow' | 'lanes' | 'list'
+
+/** The default view, picked by Trey Dec 8 2026 from the layout mockups:
+ * 02 — Vertical Timeline. One column, top to bottom, audit rail on the
+ * side. Flow / Lanes / List stay as secondary options. */
+export const DEFAULT_VIEW: ViewMode = 'timeline'
 
 interface Props {
   steps: ProcessStep[]
@@ -174,6 +179,84 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
               )
             })}
           </div>
+        </div>
+      </DndContext>
+    )
+  }
+
+  if (view === 'timeline') {
+    // 02 — Vertical Timeline (Trey's pick, Dec 8 2026). One column,
+    // top to bottom, on a single spine — the calmest layout in the
+    // mockups. No zoom bar, no grid well, no START/END caps shouting:
+    // small mono labels on the spine, the step number on the spine,
+    // one + on the spine between steps. Drag works the same way as
+    // everywhere else (PointerSensor, vertical sort).
+    return (
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <p className="mb-2 font-mono text-[11px] text-ink-soft">
+          Timeline — one column, top to bottom. Drag a step by its handle, or tap + on the spine to add one there.
+        </p>
+        <div className="rounded-none border-2 border-ink bg-card px-4 py-4 sm:px-6">
+          <SortableContext items={steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div className="relative">
+              <span className="absolute bottom-2 left-[13px] top-2 w-0.5 bg-ink" aria-hidden />
+              <p className="relative mb-3 ml-10 font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">Start</p>
+              {steps.map((step, i) => (
+                <div key={step.id}>
+                  {i > 0 && (
+                    <div className="relative flex h-7 items-center" aria-hidden>
+                      <button
+                        type="button"
+                        onClick={() => onAddStepAt(i)}
+                        title="Add a step here"
+                        aria-label={`Add a step before ${step.title}`}
+                        className="relative z-10 ml-[3px] flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink hover:bg-signal"
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                  <div className="relative flex items-start gap-3">
+                    <span
+                      className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-none border-2 border-ink font-display text-sm font-bold ${
+                        findingsFor(step.id).some((f) => f.severity === 'error') ? 'bg-danger text-white' : 'bg-paper'
+                      }`}
+                      aria-hidden
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 pb-1">
+                      <StepNode
+                        step={step}
+                        index={i}
+                        selected={step.id === selectedId}
+                        findings={findingsFor(step.id)}
+                        onSelect={() => onSelect(step.id)}
+                        onMoveUp={() => onMove(step.id, -1)}
+                        onMoveDown={() => onMove(step.id, 1)}
+                        onDelete={() => onDelete(step.id)}
+                        isFirst={i === 0}
+                        isLast={i === steps.length - 1}
+                        hideIndex
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="relative flex h-7 items-center" aria-hidden>
+                <button
+                  type="button"
+                  onClick={() => onAddStepAt(steps.length)}
+                  title="Add a step here"
+                  aria-label="Add a step at the end"
+                  className="relative z-10 ml-[3px] flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-ink hover:bg-signal"
+                >
+                  +
+                </button>
+              </div>
+              <p className="relative ml-10 mt-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">End</p>
+            </div>
+          </SortableContext>
         </div>
       </DndContext>
     )

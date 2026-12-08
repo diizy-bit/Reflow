@@ -17,6 +17,8 @@ interface Props {
   isFirst: boolean
   isLast: boolean
   compact?: boolean
+  /** Timeline view draws its own number on the spine — hide the duplicate badge. */
+  hideIndex?: boolean
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -28,7 +30,7 @@ const TYPE_LABEL: Record<string, string> = {
   automated: 'Auto',
 }
 
-export default function StepNode({ step, index, selected, findings, onSelect, onMoveUp, onMoveDown, onDelete, isFirst, isLast, compact }: Props) {
+export default function StepNode({ step, index, selected, findings, onSelect, onMoveUp, onMoveDown, onDelete, isFirst, isLast, compact, hideIndex }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: step.id })
   const amount = largestAmount(step.title)
   const hasError = findings.some((f) => f.severity === 'error')
@@ -57,9 +59,11 @@ export default function StepNode({ step, index, selected, findings, onSelect, on
         >
           ⠿
         </button>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none border-2 border-ink bg-paper font-display text-sm font-bold">
-          {index + 1}
-        </span>
+        {!hideIndex && (
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none border-2 border-ink bg-paper font-display text-sm font-bold">
+            {index + 1}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className={`font-display font-bold leading-snug text-ink ${compact ? 'text-sm' : 'text-base'}`}>{step.title}</p>
           <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink-soft">

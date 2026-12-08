@@ -158,15 +158,19 @@ src/
                SKILL.md (Claude), CHATGPT.md (Custom GPT + GPT Action),
                MCP.md (connected-mode contract), Claude audit prompt + SOP generator
   library/     localStorage library + autosave + share-link encode/decode
-  components/  Guided flow canvas (Flow / Lanes / List), step nodes,
-               AI chat panel (Local / Paste-in / Connected), audit panel,
-               step inspector, library / import / branch panels, export, tests
+  components/  Canvas views (Timeline default, Flow / Lanes / List),
+               step nodes, AI chat panel (Local / Paste-in / Connected),
+               audit panel, step inspector, library / import / branch
+               panels, export, tests
   data/        Sample processes: Client Onboarding, Order Fulfillment, Content Approval
 ```
 
 ## Status
 
-0.2.2 — Direction C brand (white / black / acid yellow, D logo remade
-in C), guided flow canvas (Flow / Lanes / List), AI chat
-(Local + Paste-in, Connected documented), library + share links, SOP import,
-branches with compare/promote, 37 tests. Private repo; Vercel site public.
+0.3.0 — Layout pick 02, Vertical Timeline, is now the default view
+(one column top-to-bottom on a single spine, audit rail as the one
+side panel — the calm fix for the overstimulating full page; Flow /
+Lanes / List stay as secondary views). Direction C brand (white /
+black / acid yellow, D logo remade in C), AI chat (Local + Paste-in,
+Connected documented), library + share links, SOP import, branches
+with compare/promote, 39 tests. Private repo; Vercel site public.

@@ -3,7 +3,7 @@ import type { Process, ProcessStep } from './model/types'
 import { newStep } from './model/types'
 import { runAudit } from './audit/engine'
 import { SAMPLE_PROCESSES } from './data/samples'
-import FlowCanvas, { type ViewMode } from './components/FlowCanvas'
+import FlowCanvas, { DEFAULT_VIEW, type ViewMode } from './components/FlowCanvas'
 import StepInspector from './components/StepInspector'
 import AuditPanel from './components/AuditPanel'
 import ExportPanel from './components/ExportPanel'
@@ -49,8 +49,11 @@ type RailTab = 'chat' | 'audit' | 'inspect' | 'export'
 export default function App() {
   const [branches, setBranches] = useState<Branch[]>(initialBranches)
   const [currentBranchId, setCurrentBranchId] = useState('main')
-  const [view, setView] = useState<ViewMode>('flow')
-  const [rail, setRail] = useState<RailTab>('chat')
+  const [view, setView] = useState<ViewMode>(DEFAULT_VIEW)
+  // Calm lesson (Dec 8): the audit rail is the primary side panel.
+  // Chat / Inspect / Export live behind tabs — nothing else is also
+  // open underneath, so the page stops shouting all at once.
+  const [rail, setRail] = useState<RailTab>('audit')
   const [selectedId, setSelectedId] = useState<string | null>(() => initialBranches()[0].process.steps[0]?.id ?? null)
   const [undoStack, setUndoStack] = useState<Process[]>([])
   const [toast, setToast] = useState('')
@@ -206,14 +209,14 @@ export default function App() {
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
           <div className="flex gap-1" role="group" aria-label="View mode">
-            {(['flow', 'lanes', 'list'] as ViewMode[]).map((v) => (
+            {(['timeline', 'flow', 'lanes', 'list'] as ViewMode[]).map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setView(v)}
                 className={`rounded-none px-3 py-1.5 text-xs font-bold capitalize ${view === v ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}
               >
-                {v === 'flow' ? 'Flow' : v === 'lanes' ? 'Lanes' : 'List'}
+                {v === 'timeline' ? 'Timeline' : v === 'flow' ? 'Flow' : v === 'lanes' ? 'Lanes' : 'List'}
               </button>
             ))}
           </div>
@@ -316,14 +319,13 @@ export default function App() {
             {rail === 'audit' && <AuditPanel audit={audit} />}
             {rail === 'inspect' && (selected ? <StepInspector step={selected} onChange={updateStep} /> : <p className="rounded-none border-2 border-dashed border-line bg-card p-4 text-sm text-ink-soft">Select a step on the canvas to inspect and edit it.</p>)}
             {rail === 'export' && <ExportPanel process={process} />}
-            {rail !== 'audit' && <AuditPanel audit={audit} />}
           </div>
         </div>
       </main>
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.2.2 · Branch: {currentBranch.name} · Autosaved in this browser</span>
+          <span>Reflow 0.3.0 · Branch: {currentBranch.name} · Autosaved in this browser</span>
           <span>Portable JSON — same map in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
         </div>
       </footer>
