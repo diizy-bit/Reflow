@@ -22,10 +22,19 @@ Live: https://reflow-treys-projects-ed9dea7a.vercel.app (public link, no login)
    "add an approval step before paying the client", "what breaks if I
    delete QA?"
 4. **Read what breaks** — a health score plus specific flags, not vibes.
-5. **Try a what-if** — branch the map, edit the branch, compare it
+5. **Optimize it** — hit **⚡ Optimize flow** in the header. Reflow
+   searches reorderings with the real audit engine and applies the
+   highest-health valid ordering (never before an input or a payment
+   gate), shows health X → Y and what moved, with Undo. Already
+   optimal? It says so and changes nothing.
+6. **Try a what-if** — branch the map, edit the branch, compare it
    side-by-side, promote it to Main when it wins.
-6. **Take it to an AI** — export the map + prompt, or share a link that
+7. **Take it to an AI** — export the map + prompt, or share a link that
    loads that exact map.
+
+Views, templates, Library, Branches and Import all live in one
+**☰ Views** menu in the header — only the title, health, Optimize
+and Undo are out in the open, so the page doesn't repeat itself.
 
 ## Use it with the AI you already pay for
 
@@ -167,7 +176,15 @@ src/
 
 ## Status
 
-0.3.0 — Layout pick 02, Vertical Timeline, is now the default view
+0.3.1 — Redundancy cut + Views menu + Optimize flow (Dec 8, 2026). The
+template name appears once (the editable title in the header); the
+template picker, view switcher, Library / Branches / Import all live
+in one ☰ Views menu. A prominent **Optimize flow** button searches
+reorderings with the real audit engine and applies the highest-health
+valid ordering (never moves a step before its input or a money-out
+step before its approval gate), with a before → after summary and
+Undo; if already optimal it says so and changes nothing. Vertical
+Timeline is still the default view, Direction C brand unchanged.
 (one column top-to-bottom on a single spine, audit rail as the one
 side panel — the calm fix for the overstimulating full page; Flow /
 Lanes / List stay as secondary views). Direction C brand (white /

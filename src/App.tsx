@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Process, ProcessStep } from './model/types'
 import { newStep } from './model/types'
 import { runAudit } from './audit/engine'
+import { optimizeFlow, type OptimizeResult } from './audit/optimize'
+import ViewsMenu from './components/ViewsMenu'
 import { SAMPLE_PROCESSES } from './data/samples'
 import FlowCanvas, { DEFAULT_VIEW, type ViewMode } from './components/FlowCanvas'
 import StepInspector from './components/StepInspector'
@@ -58,6 +60,8 @@ export default function App() {
   const [undoStack, setUndoStack] = useState<Process[]>([])
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState<'library' | 'import' | 'branches' | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [optimizeSummary, setOptimizeSummary] = useState<OptimizeResult | null>(null)
   const [hintDismissed, setHintDismissed] = useState(() => {
     try {
       return localStorage.getItem(HINT_KEY) === '1'
@@ -100,8 +104,24 @@ export default function App() {
   }
 
   const updateSteps = (steps: ProcessStep[]) => {
+    setOptimizeSummary(null)
     setProcess({ ...process, steps })
     flash(`Reordered — health ${runAudit({ ...process, steps }).health}/100`)
+  }
+
+  /** Optimize flow: search reorderings with the real audit engine and
+   * apply the highest-health valid ordering. Never faked — if the
+   * flow is already optimal it says so and changes nothing. */
+  const handleOptimize = () => {
+    const result = optimizeFlow(process)
+    setOptimizeSummary(result)
+    if (result.alreadyOptimal) {
+      flash(`Already optimal — ${result.beforeHealth}/100. Nothing to fix.`)
+      return
+    }
+    setProcess({ ...process, steps: result.steps })
+    setRail('audit')
+    flash(`Optimized — health ${result.beforeHealth} → ${result.afterHealth}/100`)
   }
 
   const moveStep = (id: string, dir: -1 | 1) => {
@@ -133,6 +153,7 @@ export default function App() {
   }
 
   const loadProcess = (next: Process) => {
+    setOptimizeSummary(null)
     setProcess(clone(next))
     setSelectedId(next.steps[0]?.id ?? null)
     flash(`Loaded ${next.name}`)
@@ -196,34 +217,41 @@ export default function App() {
             <h1 className="font-display text-2xl font-black uppercase leading-none tracking-tight">Reflow</h1>
             <p className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">Move the step. See what breaks.</p>
           </div>
+          {/* The ONE map title: this editable field IS the template name.
+              The old page repeated it as a heading below and again as
+              template buttons — both are gone (see Views menu). */}
           <input
             className="ml-2 min-w-40 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-1.5 font-display text-base font-bold uppercase tracking-wide"
             value={process.name}
             onChange={(e) => renameProcess(e.target.value)}
             aria-label="Process name"
           />
-          <span className="rounded-none border-2 border-ink bg-signal px-2.5 py-1 font-mono text-[11px] font-semibold text-ink">
-            Branch: {currentBranch.name}
+          <span className="font-mono text-[11px] text-ink-soft">Branch: {currentBranch.name}</span>
+          <span className={`rounded-none border-2 border-ink px-2.5 py-1 font-mono text-sm font-bold ${audit.health >= 90 ? 'bg-signal text-ink' : audit.health >= 70 ? 'bg-gold text-ink' : 'bg-danger text-white'}`} title="Audit health — shown here once, not repeated in the rail">
+            {audit.health}/100
           </span>
+          <button type="button" onClick={handleOptimize} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-ink shadow-[2px_2px_0_#000000]">
+            ⚡ Optimize flow
+          </button>
           <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
-          <div className="flex gap-1" role="group" aria-label="View mode">
-            {(['timeline', 'flow', 'lanes', 'list'] as ViewMode[]).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                className={`rounded-none px-3 py-1.5 text-xs font-bold capitalize ${view === v ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}
-              >
-                {v === 'timeline' ? 'Timeline' : v === 'flow' ? 'Flow' : v === 'lanes' ? 'Lanes' : 'List'}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1">
-            <button type="button" onClick={() => setModal('library')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Library</button>
-            <button type="button" onClick={() => setModal('branches')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Branches</button>
-            <button type="button" onClick={() => setModal('import')} className="rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-ink shadow-[2px_2px_0_#000000]">Import</button>
+          <div className="relative">
+            <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" className="rounded-none border-2 border-ink bg-ink px-3 py-1.5 text-xs font-bold text-paper">
+              ☰ Views
+            </button>
+            {menuOpen && (
+              <ViewsMenu
+                view={view}
+                onViewChange={(v) => setView(v)}
+                currentProcessId={process.id}
+                onLoadTemplate={loadProcess}
+                onOpenLibrary={() => setModal('library')}
+                onOpenBranches={() => setModal('branches')}
+                onOpenImport={() => setModal('import')}
+                onClose={() => setMenuOpen(false)}
+              />
+            )}
           </div>
         </div>
       </header>
@@ -241,26 +269,41 @@ export default function App() {
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          {SAMPLE_PROCESSES.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => loadProcess(p)}
-              className={`rounded-none border-2 px-3 py-1.5 text-xs font-bold ${p.id === process.id ? 'border-ink bg-ink text-paper' : 'border-ink bg-card text-ink'}`}
-            >
-              {p.name}
-            </button>
-          ))}
-          <span className="self-center font-mono text-[11px] text-ink-soft">← templates — start here, never from empty</span>
-        </div>
+        {optimizeSummary && (
+          <div className="mb-4 rounded-none border-2 border-ink bg-card p-3 shadow-[2px_2px_0_#000000]" role="status">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="font-display text-base font-bold uppercase tracking-wide">
+                {optimizeSummary.alreadyOptimal
+                  ? `Already optimal — ${optimizeSummary.beforeHealth}/100. Nothing to fix.`
+                  : `Optimized — health ${optimizeSummary.beforeHealth} → ${optimizeSummary.afterHealth}/100`}
+              </p>
+              <div className="flex gap-2">
+                {!optimizeSummary.alreadyOptimal && (
+                  <button type="button" onClick={undo} className="rounded-none border-2 border-ink bg-paper px-3 py-1 text-xs font-bold">↩ Undo this optimization</button>
+                )}
+                <button type="button" onClick={() => setOptimizeSummary(null)} className="rounded-none border border-line bg-paper px-2 py-1 text-xs font-bold" aria-label="Dismiss optimization summary">✕</button>
+              </div>
+            </div>
+            {!optimizeSummary.alreadyOptimal && (
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {optimizeSummary.moves.map((m) => (
+                  <li key={m.stepId} className="font-mono text-xs">• “{m.title}” moved {m.from} → {m.to}</li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 font-mono text-[11px] text-ink-soft">
+              {optimizeSummary.alreadyOptimal
+                ? 'No reordering scored higher, and no move would break a dependency or a payment gate.'
+                : `${optimizeSummary.afterAudit.errors.length} errors · ${optimizeSummary.afterAudit.warnings.length} warnings now (was ${optimizeSummary.beforeAudit.errors.length} errors · ${optimizeSummary.beforeAudit.warnings.length} warnings). Same steps, new order only.`}
+            </p>
+          </div>
+        )}
 
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_380px]">
           <div>
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 className="font-display text-lg font-bold uppercase tracking-wide">{process.name}</h2>
               <p className="font-mono text-[11px] text-ink-soft">
-                {process.steps.length} steps · {audit.totalDurationMinutes} min · {audit.handoffCount} handoffs · health {audit.health}/100
+                {process.steps.length} steps · {audit.totalDurationMinutes} min · {audit.handoffCount} handoffs
               </p>
             </div>
             <p className="mb-3 text-xs text-ink-soft">{process.description}</p>
@@ -311,7 +354,7 @@ export default function App() {
                   onClick={() => setRail(t)}
                   className={`flex-1 rounded-none px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
                 >
-                  {t === 'chat' ? 'AI chat' : t === 'audit' ? `Audit ${audit.health}` : t === 'inspect' ? 'Inspect' : 'Export'}
+                  {t === 'chat' ? 'AI chat' : t === 'audit' ? 'Audit' : t === 'inspect' ? 'Inspect' : 'Export'}
                 </button>
               ))}
             </div>
@@ -325,7 +368,7 @@ export default function App() {
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.3.0 · Branch: {currentBranch.name} · Autosaved in this browser</span>
+          <span>Reflow 0.3.1 · Autosaved in this browser</span>
           <span>Portable JSON — same map in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
         </div>
       </footer>
