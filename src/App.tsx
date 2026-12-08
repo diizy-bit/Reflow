@@ -1,41 +1,103 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Process, ProcessStep } from './model/types'
 import { newStep } from './model/types'
 import { runAudit } from './audit/engine'
 import { SAMPLE_PROCESSES } from './data/samples'
-import ProcessCanvas from './components/ProcessCanvas'
+import FlowCanvas, { type ViewMode } from './components/FlowCanvas'
 import StepInspector from './components/StepInspector'
 import AuditPanel from './components/AuditPanel'
 import ExportPanel from './components/ExportPanel'
 import TestPanel from './components/TestPanel'
-import LoadProcess from './components/LoadProcess'
-
-interface Snapshot {
-  name: string
-  at: string
-  process: Process
-}
+import ChatPanel from './components/ChatPanel'
+import LibraryPanel from './components/LibraryPanel'
+import ImportPanel from './components/ImportPanel'
+import BranchPanel from './components/BranchPanel'
+import Logo from './brand/Logo'
+import type { Branch } from './model/branches'
+import { createBranch, promoteBranch } from './model/branches'
+import { decodeShareFromHash, loadWorkspace, saveWorkspace, type WorkspaceState } from './library/store'
+import type { ChatOutcome } from './ai/chat'
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T
 }
 
-export default function App() {
-  const [process, setProcess] = useState<Process>(() => clone(SAMPLE_PROCESSES[0]))
-  const [selectedId, setSelectedId] = useState<string | null>(SAMPLE_PROCESSES[0].steps[0].id)
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([])
-  const [toast, setToast] = useState('')
+const BRANCHES_KEY = 'reflow.branches.v1'
+const HINT_KEY = 'reflow.seen-hint-v2'
 
+function initialBranches(): Branch[] {
+  const shared = decodeShareFromHash(window.location.hash)
+  if (shared) {
+    return [{ id: 'main', name: 'Main', process: shared, createdAt: new Date().toISOString(), parentName: null }]
+  }
+  try {
+    const saved = localStorage.getItem(BRANCHES_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as Branch[]
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].process?.steps) return parsed
+    }
+  } catch {
+    // Fall through to the sample.
+  }
+  const workspace: WorkspaceState | null = loadWorkspace()
+  const base = workspace?.process ?? clone(SAMPLE_PROCESSES[0])
+  return [{ id: 'main', name: 'Main', process: base, createdAt: new Date().toISOString(), parentName: null }]
+}
+
+type RailTab = 'chat' | 'audit' | 'inspect' | 'export'
+
+export default function App() {
+  const [branches, setBranches] = useState<Branch[]>(initialBranches)
+  const [currentBranchId, setCurrentBranchId] = useState('main')
+  const [view, setView] = useState<ViewMode>('flow')
+  const [rail, setRail] = useState<RailTab>('chat')
+  const [selectedId, setSelectedId] = useState<string | null>(() => initialBranches()[0].process.steps[0]?.id ?? null)
+  const [undoStack, setUndoStack] = useState<Process[]>([])
+  const [toast, setToast] = useState('')
+  const [modal, setModal] = useState<'library' | 'import' | 'branches' | null>(null)
+  const [hintDismissed, setHintDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(HINT_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const currentBranch = branches.find((b) => b.id === currentBranchId) ?? branches[0]
+  const process = currentBranch.process
   const audit = useMemo(() => runAudit(process), [process])
   const selected = process.steps.find((s) => s.id === selectedId) ?? null
 
+  // Autosave the whole workspace (branches included) — best effort.
+  useEffect(() => {
+    try {
+      localStorage.setItem(BRANCHES_KEY, JSON.stringify(branches))
+    } catch {
+      // Ignore.
+    }
+    saveWorkspace({ process, view, savedAt: new Date().toISOString() })
+  }, [branches, process, view])
+
   const flash = (msg: string) => {
     setToast(msg)
-    setTimeout(() => setToast(''), 2500)
+    setTimeout(() => setToast(''), 3000)
+  }
+
+  const setProcess = (next: Process, pushUndo = true) => {
+    if (pushUndo) setUndoStack((u) => [...u.slice(-29), clone(process)])
+    setBranches((bs) => bs.map((b) => (b.id === currentBranchId ? { ...b, process: clone(next) } : b)))
+  }
+
+  const undo = () => {
+    const prev = undoStack[undoStack.length - 1]
+    if (!prev) return
+    setUndoStack((u) => u.slice(0, -1))
+    setBranches((bs) => bs.map((b) => (b.id === currentBranchId ? { ...b, process: clone(prev) } : b)))
+    flash('Undone — back to the previous map.')
   }
 
   const updateSteps = (steps: ProcessStep[]) => {
-    setProcess((p) => ({ ...p, steps }))
+    setProcess({ ...process, steps })
     flash(`Reordered — health ${runAudit({ ...process, steps }).health}/100`)
   }
 
@@ -50,31 +112,21 @@ export default function App() {
   }
 
   const updateStep = (step: ProcessStep) => {
-    setProcess((p) => ({ ...p, steps: p.steps.map((s) => (s.id === step.id ? step : s)) }))
+    setProcess({ ...process, steps: process.steps.map((s) => (s.id === step.id ? step : s)) }, false)
   }
 
-  const addStep = () => {
-    const step = newStep(process.steps.length)
-    setProcess((p) => ({ ...p, steps: [...p.steps, step] }))
+  const addStepAt = (index: number, owner = '') => {
+    const step = { ...newStep(process.steps.length), owner }
+    const steps = [...process.steps]
+    steps.splice(Math.min(Math.max(0, index), steps.length), 0, step)
+    setProcess({ ...process, steps })
     setSelectedId(step.id)
-  }
-
-  const duplicateStep = () => {
-    if (!selected) return
-    const copy: ProcessStep = { ...selected, id: `step-${Date.now().toString(36)}`, title: `${selected.title} (copy)` }
-    setProcess((p) => ({ ...p, steps: [...p.steps, copy] }))
-    setSelectedId(copy.id)
+    flash(`Added "${step.title}" at position ${Math.min(Math.max(0, index), steps.length) + 1}`)
   }
 
   const deleteStep = (id: string) => {
-    setProcess((p) => ({ ...p, steps: p.steps.filter((s) => s.id !== id) }))
+    setProcess({ ...process, steps: process.steps.filter((s) => s.id !== id) })
     if (selectedId === id) setSelectedId(null)
-  }
-
-  const saveSnapshot = () => {
-    const name = `Version ${String.fromCharCode(65 + snapshots.length)} · ${process.steps.length} steps`
-    setSnapshots((s) => [...s, { name, at: new Date().toLocaleTimeString(), process: clone(process) }])
-    flash(`Snapshot saved: ${name}`)
   }
 
   const loadProcess = (next: Process) => {
@@ -83,78 +135,212 @@ export default function App() {
     flash(`Loaded ${next.name}`)
   }
 
+  const renameProcess = (name: string) => {
+    setProcess({ ...process, name }, false)
+  }
+
+  const onChatApplied = (outcome: ChatOutcome) => {
+    setProcess(outcome.process)
+    setRail('audit')
+  }
+
+  const switchBranch = (id: string) => {
+    setCurrentBranchId(id)
+    const target = branches.find((b) => b.id === id)
+    setSelectedId(target?.process.steps[0]?.id ?? null)
+    flash(`Switched to branch "${target?.name ?? id}"`)
+  }
+
+  const createBranchFromCurrent = (name: string) => {
+    const branch = createBranch(process, name, currentBranch.name)
+    setBranches((bs) => [...bs, branch])
+    setCurrentBranchId(branch.id)
+    setSelectedId(branch.process.steps[0]?.id ?? null)
+    flash(`Branched "${name}" from ${currentBranch.name}`)
+  }
+
+  const deleteBranch = (id: string) => {
+    if (id === 'main') return
+    if (id === currentBranchId) setCurrentBranchId('main')
+    setBranches((bs) => bs.filter((b) => b.id !== id))
+  }
+
+  const promoteBranchById = (id: string) => {
+    const branch = branches.find((b) => b.id === id)
+    if (!branch) return
+    const promoted = promoteBranch(branch)
+    setBranches((bs) => bs.map((b) => (b.id === 'main' ? { ...b, process: promoted } : b)))
+    setCurrentBranchId('main')
+    setSelectedId(promoted.steps[0]?.id ?? null)
+    flash(`Promoted "${branch.name}" to Main — health ${runAudit(promoted).health}/100`)
+  }
+
+  const dismissHint = () => {
+    setHintDismissed(true)
+    try {
+      localStorage.setItem(HINT_KEY, '1')
+    } catch {
+      // Ignore.
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <header>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">Reflow</h1>
-        <p className="text-sm text-slate-600">
-          A living process map. Drag steps around — Reflow works out what breaks.
-          The map <em>is</em> the process: reorder it and the audit, SOP and export update with it.
-        </p>
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="border-b-2 border-ink bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <Logo />
+          <div>
+            <h1 className="font-display text-2xl font-black leading-none tracking-tight">Reflow</h1>
+            <p className="font-mono text-[11px] text-ink-soft">a living process map</p>
+          </div>
+          <input
+            className="ml-2 min-w-40 flex-1 rounded-md border-2 border-ink bg-paper px-3 py-1.5 font-display text-base font-bold"
+            value={process.name}
+            onChange={(e) => renameProcess(e.target.value)}
+            aria-label="Process name"
+          />
+          <span className="rounded-full border-2 border-pine bg-pine/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-pine">
+            Branch: {currentBranch.name}
+          </span>
+          <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
+            ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
+          </button>
+          <div className="flex gap-1" role="group" aria-label="View mode">
+            {(['flow', 'lanes', 'list'] as ViewMode[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setView(v)}
+                className={`rounded-md px-3 py-1.5 text-xs font-bold capitalize ${view === v ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}
+              >
+                {v === 'flow' ? 'Flow' : v === 'lanes' ? 'Lanes' : 'List'}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1">
+            <button type="button" onClick={() => setModal('library')} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Library</button>
+            <button type="button" onClick={() => setModal('branches')} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Branches</button>
+            <button type="button" onClick={() => setModal('import')} className="rounded-md bg-signal px-3 py-1.5 text-xs font-bold text-white shadow-[2px_2px_0_#221a12]">Import</button>
+          </div>
+        </div>
       </header>
 
-      {toast && <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
+      {toast && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-full border-2 border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-lg">{toast}</div>}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {SAMPLE_PROCESSES.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => loadProcess(p)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${p.id === process.id ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
+      <main className="mx-auto max-w-7xl px-4 py-5">
+        {!hintDismissed && (
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border-2 border-gold bg-gold/15 p-3 text-sm leading-relaxed">
+            <p>
+              <strong>How this works:</strong> this is a guided flow, not a blank canvas. Drag a step, tap <strong>+</strong> between steps to add one there,
+              or tell the chat what to change. Every move re-runs the audit — if it breaks something, you'll see it right away.
+            </p>
+            <button type="button" onClick={dismissHint} className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold">Got it ✕</button>
+          </div>
+        )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_380px]">
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-bold text-slate-900">{process.name}</h2>
-            <div className="flex gap-2">
-              <button type="button" onClick={addStep} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">+ Add step</button>
-              <button type="button" onClick={duplicateStep} disabled={!selected} className="rounded bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 disabled:opacity-40">Duplicate</button>
-              <button type="button" onClick={saveSnapshot} className="rounded bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">Save snapshot</button>
+        <div className="flex flex-wrap gap-2">
+          {SAMPLE_PROCESSES.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => loadProcess(p)}
+              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold ${p.id === process.id ? 'border-ink bg-ink text-paper' : 'border-ink bg-card text-ink'}`}
+            >
+              {p.name}
+            </button>
+          ))}
+          <span className="self-center font-mono text-[11px] text-ink-soft">← templates — start here, never from empty</span>
+        </div>
+
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_380px]">
+          <div>
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h2 className="font-display text-lg font-bold">{process.name}</h2>
+              <p className="font-mono text-[11px] text-ink-soft">
+                {process.steps.length} steps · {audit.totalDurationMinutes} min · {audit.handoffCount} handoffs · health {audit.health}/100
+              </p>
+            </div>
+            <p className="mb-3 text-xs text-ink-soft">{process.description}</p>
+
+            {process.steps.length === 0 ? (
+              <div className="dot-grid rounded-lg border-2 border-dashed border-line bg-paper-deep p-6">
+                <p className="font-display text-xl font-bold">Start from a template — not from nothing.</p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  {SAMPLE_PROCESSES.map((p) => (
+                    <button key={p.id} type="button" onClick={() => loadProcess(p)} className="rounded-lg border-2 border-ink bg-card p-3 text-left shadow-[2px_2px_0_#221a12] hover:bg-paper">
+                      <span className="font-display text-sm font-bold">{p.name}</span>
+                      <span className="mt-1 block text-xs text-ink-soft">{p.description}</span>
+                      <span className="mt-2 block font-mono text-[11px] text-signal">{p.steps.length} steps →</span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-md bg-signal px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0_#221a12]">
+                  Or paste in an SOP instead
+                </button>
+              </div>
+            ) : (
+              <FlowCanvas
+                steps={process.steps}
+                view={view}
+                selectedId={selectedId}
+                findings={audit.findings}
+                onReorder={updateSteps}
+                onSelect={setSelectedId}
+                onMove={moveStep}
+                onDelete={deleteStep}
+                onAddStepAt={addStepAt}
+              />
+            )}
+
+            <div className="mt-4">
+              <TestPanel onLoad={loadProcess} />
             </div>
           </div>
-          <p className="mb-3 text-xs text-slate-500">{process.description} Drag a step by its ⠿ handle — touch works. Arrows move it one place.</p>
-          <ProcessCanvas
-            steps={process.steps}
-            selectedId={selectedId}
-            findings={audit.findings}
-            onReorder={updateSteps}
-            onSelect={setSelectedId}
-            onMove={moveStep}
-            onDelete={deleteStep}
-          />
-          {snapshots.length > 0 && (
-            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-              <h3 className="text-xs font-bold text-slate-900">Snapshots (what-if versions)</h3>
-              <ul className="mt-2 flex flex-col gap-1">
-                {snapshots.map((s, i) => (
-                  <li key={i} className="flex items-center justify-between text-xs text-slate-600">
-                    <span>{s.name} · {s.at}</span>
-                    <button type="button" onClick={() => loadProcess(s.process)} className="rounded bg-slate-100 px-2 py-1 font-medium text-slate-700">Restore</button>
-                  </li>
-                ))}
-              </ul>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex gap-1" role="tablist" aria-label="Side panel">
+              {(['chat', 'audit', 'inspect', 'export'] as RailTab[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={rail === t}
+                  onClick={() => setRail(t)}
+                  className={`flex-1 rounded-md px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
+                >
+                  {t === 'chat' ? 'AI chat' : t === 'audit' ? `Audit ${audit.health}` : t === 'inspect' ? 'Inspect' : 'Export'}
+                </button>
+              ))}
             </div>
-          )}
+            {rail === 'chat' && <ChatPanel process={process} onChatApplied={onChatApplied} onLoadProcess={loadProcess} />}
+            {rail === 'audit' && <AuditPanel audit={audit} />}
+            {rail === 'inspect' && (selected ? <StepInspector step={selected} onChange={updateStep} /> : <p className="rounded-lg border-2 border-dashed border-line bg-card p-4 text-sm text-ink-soft">Select a step on the canvas to inspect and edit it.</p>)}
+            {rail === 'export' && <ExportPanel process={process} />}
+            {rail !== 'audit' && <AuditPanel audit={audit} />}
+          </div>
         </div>
+      </main>
 
-        <div className="flex flex-col gap-4">
-          <AuditPanel audit={audit} />
-          {selected && <StepInspector step={selected} onChange={updateStep} />}
-          <TestPanel onLoad={loadProcess} />
-          <LoadProcess onLoad={loadProcess} />
-          <ExportPanel process={process} />
+      <footer className="border-t-2 border-ink bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
+          <span>Reflow 0.2.0 · Branch: {currentBranch.name} · Autosaved in this browser</span>
+          <span>Portable JSON — the same map works in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
         </div>
-      </div>
-
-      <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-500">
-        Reflow 0.1.0 · Portable JSON model — the same map works in Claude, ChatGPT and Gemini. See README.md and src/ai/SKILL.md.
       </footer>
+
+      {modal === 'library' && <LibraryPanel process={process} onLoad={loadProcess} onClose={() => setModal(null)} />}
+      {modal === 'import' && <ImportPanel onLoad={loadProcess} onClose={() => setModal(null)} />}
+      {modal === 'branches' && (
+        <BranchPanel
+          branches={branches}
+          currentBranchId={currentBranchId}
+          onSwitch={switchBranch}
+          onCreate={createBranchFromCurrent}
+          onDelete={deleteBranch}
+          onPromote={promoteBranchById}
+          onClose={() => setModal(null)}
+        />
+      )}
     </div>
   )
 }

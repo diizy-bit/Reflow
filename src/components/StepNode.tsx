@@ -1,0 +1,83 @@
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { ProcessStep } from '../model/types'
+import { largestAmount } from '../audit/amounts'
+import type { Finding } from '../audit/engine'
+import { TYPE_COLOURS } from '../brand/tokens'
+
+interface Props {
+  step: ProcessStep
+  index: number
+  selected: boolean
+  findings: Finding[]
+  onSelect: () => void
+  onMoveUp: () => void
+  onMoveDown: () => void
+  onDelete: () => void
+  isFirst: boolean
+  isLast: boolean
+  compact?: boolean
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  task: 'Task',
+  approval: 'Approval',
+  decision: 'Decision',
+  payment: 'Payment',
+  communication: 'Message',
+  automated: 'Auto',
+}
+
+export default function StepNode({ step, index, selected, findings, onSelect, onMoveUp, onMoveDown, onDelete, isFirst, isLast, compact }: Props) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: step.id })
+  const amount = largestAmount(step.title)
+  const hasError = findings.some((f) => f.severity === 'error')
+  const hasWarning = findings.some((f) => f.severity === 'warning')
+  const moneyOut = /pay|refund|wire|payout|reimburse/i.test(step.title) && !/collect|receive/i.test(step.title)
+  const typeColour = TYPE_COLOURS[step.type] ?? '#221a12'
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`relative w-full rounded-lg border-2 bg-card text-left shadow-[2px_2px_0_#221a12] ${
+        isDragging ? 'opacity-70' : ''
+      } ${selected ? 'border-signal' : 'border-ink'} ${hasError ? 'border-danger' : ''} ${compact ? 'p-2.5' : 'p-3.5'}`}
+      onClick={onSelect}
+    >
+      <span className="absolute -left-px top-0 h-full w-1.5 rounded-l-md" style={{ background: typeColour }} aria-hidden />
+      <div className="flex items-start gap-2.5 pl-1">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag ${step.title} to reorder`}
+          className="mt-0.5 cursor-grab touch-none select-none rounded px-1 font-mono text-sm leading-none text-ink-soft hover:bg-paper-deep active:cursor-grabbing"
+          onClick={(e) => e.stopPropagation()}
+        >
+          ⠿
+        </button>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-display text-sm font-bold">
+          {index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className={`font-display font-bold leading-snug text-ink ${compact ? 'text-sm' : 'text-base'}`}>{step.title}</p>
+          <p className="mt-1 font-mono text-[11px] leading-relaxed text-ink-soft">
+            {step.owner ? step.owner : '⚠ NO OWNER'} · {step.system} · {step.durationMinutes} min · {TYPE_LABEL[step.type] ?? step.type}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {amount && <span className="rounded-sm border border-ink bg-paper px-1.5 py-0.5 font-mono text-[11px] font-semibold">${amount.value.toLocaleString()}</span>}
+            {moneyOut && <span className="rounded-sm bg-signal px-1.5 py-0.5 text-[11px] font-semibold text-white">Money out — needs approval</span>}
+            {hasError && <span className="rounded-sm bg-danger px-1.5 py-0.5 text-[11px] font-semibold text-white">Audit: problem</span>}
+            {!hasError && hasWarning && <span className="rounded-sm bg-gold px-1.5 py-0.5 text-[11px] font-semibold text-ink">Audit: check</span>}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+          <button type="button" onClick={onMoveUp} disabled={isFirst} className="rounded-sm border border-line bg-paper px-2 py-0.5 text-xs disabled:opacity-30" aria-label="Move earlier">↑</button>
+          <button type="button" onClick={onMoveDown} disabled={isLast} className="rounded-sm border border-line bg-paper px-2 py-0.5 text-xs disabled:opacity-30" aria-label="Move later">↓</button>
+          <button type="button" onClick={onDelete} className="rounded-sm border border-line bg-paper px-2 py-0.5 text-xs text-danger" aria-label="Delete step">✕</button>
+        </div>
+      </div>
+    </div>
+  )
+}

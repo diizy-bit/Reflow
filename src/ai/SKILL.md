@@ -4,6 +4,13 @@
 > Reflow's process model is portable JSON. An AI that understands this
 > skill can read a Reflow map, explain it, audit it, and propose a new
 > order — and the React app can render the result unchanged.
+>
+> **No new subscription needed.** This skill works with the Claude the
+> user already pays for (Claude Pro / Claude Code / Claude Desktop).
+> There is no Reflow API key and no Reflow AI add-on: paste a map into
+> Claude, or — once the MCP server lands (see `MCP.md`) — let Claude
+> read and write maps directly. The same JSON also works in ChatGPT
+> (see `CHATGPT.md`).
 
 ## The model
 

@@ -7,17 +7,45 @@ and they can't tell you that you just broke your own workflow. Reflow is
 different: the map *is* the process. Reorder a step and the audit, the SOP
 and the export update with it.
 
+Live: https://reflow-treys-projects-ed9dea7a.vercel.app (public link, no login)
+
 ## The core loop
 
-1. **Describe a process** — paste steps one-per-line, load a sample, or paste
-   in an SOP and let an AI build the first version (see `src/ai/SKILL.md`).
-2. **See it as a map** — draggable steps with owner, system, type, duration,
-   inputs and outputs. Drag works with mouse *and* touch (`@dnd-kit`,
-   pointer-based — not HTML5 drag, which fails on phones).
-3. **Drag a step, or add one** — the audit re-runs on the new order.
+1. **Start guided, never blank** — pick a template (Client Onboarding,
+   Order Fulfillment, Content Approval), paste in an SOP, or paste steps
+   one-per-line. Reflow lays the flow out for you.
+2. **See it your way** — Flow (connected nodes on a spine, with start/end
+   and + between steps), Lanes (swimlanes by owner — drag a step to another
+   lane to reassign it), or List (the plain order). Same map, three views.
+3. **Drag, or just say it** — drag a step with mouse or touch, tap + between
+   steps, or type in the AI chat: "move payment before contract",
+   "add an approval step before paying the client", "what breaks if I
+   delete QA?"
 4. **Read what breaks** — a health score plus specific flags, not vibes.
-5. **Approve it** — save a snapshot (a what-if version) and export the
-   updated SOP and a Claude audit prompt from the same model.
+5. **Try a what-if** — branch the map, edit the branch, compare it
+   side-by-side, promote it to Main when it wins.
+6. **Take it to an AI** — export the map + prompt, or share a link that
+   loads that exact map.
+
+## Use it with the AI you already pay for
+
+**Reflow has no AI subscription, no API key, and no paid AI tier.**
+It integrates with the Claude and ChatGPT subscriptions the user already
+has. The portable JSON (`src/model/schema.ts`) is the integration
+contract — the same map file opens in Reflow, in Claude, and in ChatGPT,
+with no Reflow-only lock-in.
+
+| | Claude subscriber | ChatGPT subscriber |
+|---|---|---|
+| **Today** | Paste the map + prompt into Claude (Pro / Code / Desktop). Skill: `src/ai/SKILL.md`. | Paste the map + prompt into ChatGPT. Custom GPT instructions: `src/ai/CHATGPT.md`. |
+| **In the app** | Chat panel → **Paste-in** tab: copy map + prompt, paste the reply back, Reflow validates the JSON, shows the diff, re-audits it. Same flow for ChatGPT. | Same Paste-in flow. |
+| **Local (no key)** | Chat panel → **Local** tab: a rule-based assistant that parses commands, applies them, and runs the same audit engine. Works offline. | Same Local tab. |
+| **Later** | **Connected mode via MCP** — Claude reads/writes maps directly. Contract: `src/ai/MCP.md`. Not live yet, and not faked. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
+
+What changes when Connected lands: no more paste-in/paste-back — you ask
+Claude or ChatGPT to "audit my onboarding map" and it reads the live map,
+proposes the change, and Reflow shows the diff and the new audit for
+approval. Same JSON, same audit, still no new subscription.
 
 ## The audit — smart, not just structural
 
@@ -39,6 +67,8 @@ An owner is never a free pass. The audit reads what a step *means*:
 A real payment gate is an earlier approval step that mentions the payment
 (or the same amount) **and is owned by a different person**. "Agreement
 signed" is *not* a payment gate, and approving your own payment doesn't count.
+Approval-type steps never count as money-out themselves ("Approve payment
+of $100,000" approves a payment; it doesn't move money).
 
 Scoring: start at 100, each error −18, each warning −7, floor 0.
 
@@ -48,8 +78,39 @@ Verified reference cases (also unit-tested in
 - `"Pay the client 100,000"` with owner Finance → **57/100**, 2 errors
   (high-value money-out + money-out with no approval gate) + direction warning.
 - Same step preceded by `"Approve payment of $100,000"` by a different
-  owner → **86/100**, 0 errors.
+  owner → **86/100**, 0 errors. (The chat does this too: "add an approval
+  step before Pay the client 100,000" defaults the approver to Manager.)
 - `"Collect payment"` → **100/100**, clean.
+
+## Saving, sharing, branches
+
+- **Autosave** — the current workspace saves to the browser automatically.
+- **Library** — save named maps, rename, duplicate, delete, switch.
+- **Share link** — the whole process JSON is encoded in the URL hash
+  (`#m=…`), so opening the link loads that exact map. No server, no account.
+- **Import** — paste SOP text (numbered, bulleted, or plain lines);
+  owners/systems/types/durations are guessed from keywords where the text
+  gives a clue, left blank otherwise. Or import a Reflow JSON file.
+- **Branches** — branch the current map, edit independently, compare
+  (health, cycle time, handoffs, errors/warnings, added/removed/moved
+  steps), promote to Main when it wins.
+
+## Brand
+
+Reflow looks like a well-made paper tool, not a generic AI dashboard.
+Tokens live in `src/brand/tokens.ts` and `src/index.css` (`@theme`):
+
+- **Paper** `#F6F1E7` background, **deep paper** `#EDE3CE` canvas wells,
+  **card** `#FFFDF6`, **ink** `#221A12`, **ink-soft** `#6B5C49`,
+  **line** `#D8CCB4`
+- **Signal** vermilion `#D14D1F` — the one accent (actions, the route,
+  alerts). **Gold** `#E3A008` for approvals, **pine** `#2E5A4C` for healthy.
+- **Type:** Fraunces (display serif) for headings and step titles,
+  IBM Plex Sans for body, IBM Plex Mono for numbers/labels.
+- **Logo:** `src/brand/Logo.tsx` — an ink route that bends around a block
+  and carries on, vermilion start dot and arrowhead. No emoji, no sparkle.
+- Deliberately avoided: purple/blue gradients, glassmorphism, Inter-on-white
+  with rounded-everything.
 
 ## Run it
 
@@ -57,41 +118,33 @@ Verified reference cases (also unit-tested in
 npm install
 npm run dev      # local dev server
 npm run build    # typecheck + production build
-npm test         # vitest — audit engine tests
+npm test         # vitest — audit engine, chat parser, import, branches
 ```
 
-Requires Node 20+.
+Requires Node 20+. Deploys automatically from GitHub `main` to Vercel.
 
 ## Project layout
 
 ```
 src/
+  brand/       Logo + brand tokens (palette, type)
   model/       Portable process JSON schema — the single source of truth
                (step: id, title, owner, system, type, durationMinutes, inputs, outputs)
+               + branches (what-if versions, compare, promote)
   audit/       Audit engine (structural + content-aware) + amount parsing + tests
-  components/  Draggable canvas, step inspector, audit panel, snapshots,
-               export panel, guided tests, load-your-own-process
+  ai/          Chat intent parser (local, no key), SOP import parser,
+               paste-back (read a Claude/ChatGPT reply into a map),
+               SKILL.md (Claude), CHATGPT.md (Custom GPT + GPT Action),
+               MCP.md (connected-mode contract), Claude audit prompt + SOP generator
+  library/     localStorage library + autosave + share-link encode/decode
+  components/  Guided flow canvas (Flow / Lanes / List), step nodes,
+               AI chat panel (Local / Paste-in / Connected), audit panel,
+               step inspector, library / import / branch panels, export, tests
   data/        Sample processes: Client Onboarding, Order Fulfillment, Content Approval
-  ai/          SKILL.md — how Claude (or any AI) reads/writes the same JSON,
-               plus the Claude audit prompt + SOP generator
 ```
-
-## The AI-platform story
-
-The process model is **portable JSON** — it is not locked to Claude.
-
-- **Today:** export Process JSON + a ready-to-paste Claude audit prompt, or
-  an SOP draft, from the Export panel. Any AI that can read the Skill in
-  `src/ai/SKILL.md` can explain, audit and re-order a map.
-- **Next — Claude Skill:** ship `src/ai/SKILL.md` as a real Skill so any
-  Claude chat can read/write Reflow maps in the same schema.
-- **Next — MCP server:** a server that stores maps, versions them, and
-  exposes `list / get / reorder / audit` tools, so Claude Code and Claude
-  Desktop can load a saved map and propose changes against it.
-- **Later:** the same JSON works in ChatGPT (Custom GPT / Canvas) and
-  Gemini — the model is the product, the AI host is interchangeable.
 
 ## Status
 
-0.1.0 — working React app with the verified audit engine, three sample
-processes, snapshots, guided tests and export. Private repo; not published.
+0.2.0 — guided flow canvas (Flow / Lanes / List), brand system, AI chat
+(Local + Paste-in, Connected documented), library + share links, SOP import,
+branches with compare/promote, 37 tests. Private repo; Vercel site public.

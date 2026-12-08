@@ -2,16 +2,7 @@ import { useState } from 'react'
 import type { Process } from '../model/types'
 import { processToJson } from '../model/schema'
 import { CLAUDE_AUDIT_PROMPT, sopDraft } from '../ai/prompts'
-
-function download(filename: string, text: string) {
-  const blob = new Blob([text], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
+import { downloadText } from '../library/store'
 
 export default function ExportPanel({ process }: { process: Process }) {
   const [tab, setTab] = useState<'json' | 'claude' | 'sop'>('claude')
@@ -28,19 +19,20 @@ export default function ExportPanel({ process }: { process: Process }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-slate-900">Export — take it to an AI</h2>
+    <section className="rounded-lg border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#221a12]">
+      <h2 className="font-display text-base font-bold">Export — take it to an AI</h2>
+      <p className="mt-0.5 text-xs text-ink-soft">Same portable JSON for Claude, ChatGPT and Reflow. No lock-in.</p>
       <div className="mt-2 flex gap-1">
         {(['claude', 'json', 'sop'] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded px-3 py-1 text-xs font-medium ${tab === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
+          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-sm px-3 py-1 text-xs font-semibold ${tab === t ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}>
             {t === 'claude' ? 'Claude prompt' : t === 'json' ? 'Process JSON' : 'SOP draft'}
           </button>
         ))}
       </div>
-      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">{text}</pre>
+      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-ink p-3 font-mono text-[11px] leading-relaxed text-paper">{text}</pre>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={copy} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">{copied ? 'Copied ✓' : 'Copy'}</button>
-        <button type="button" onClick={() => download(`${process.id}.${tab === 'json' ? 'json' : 'txt'}`, text)} className="rounded bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">Download</button>
+        <button type="button" onClick={copy} className="rounded-md bg-ink px-3 py-1.5 text-xs font-bold text-paper">{copied ? 'Copied ✓' : 'Copy'}</button>
+        <button type="button" onClick={() => downloadText(`${process.id}.${tab === 'json' ? 'json' : 'txt'}`, text)} className="rounded-md border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">Download</button>
       </div>
     </section>
   )

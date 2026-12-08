@@ -53,6 +53,9 @@ const SEND_SHARE_RE = /\b(send|share|email|message|post|publish|forward)\b/i
 const CLIENT_RE = /\b(client|customer)\b/i
 
 function isMoneyOut(step: ProcessStep): boolean {
+  // An approval step approves a payment; it does not move money itself,
+  // even when its title mentions the payment ("Approve payment of $100,000").
+  if (step.type === 'approval') return false
   if (MONEY_IN_RE.test(step.title)) return false
   if (step.type === 'payment' && MONEY_OUT_RE.test(step.title)) return true
   return MONEY_OUT_RE.test(step.title)
