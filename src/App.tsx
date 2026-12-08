@@ -190,19 +190,19 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Logo />
           <div>
-            <h1 className="font-display text-2xl font-black leading-none tracking-tight">Reflow</h1>
-            <p className="font-mono text-[11px] text-ink-soft">a living process map</p>
+            <h1 className="font-display text-2xl font-black uppercase leading-none tracking-tight">Reflow</h1>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">Move the step. See what breaks.</p>
           </div>
           <input
-            className="ml-2 min-w-40 flex-1 rounded-md border-2 border-ink bg-paper px-3 py-1.5 font-display text-base font-bold"
+            className="ml-2 min-w-40 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-1.5 font-display text-base font-bold uppercase tracking-wide"
             value={process.name}
             onChange={(e) => renameProcess(e.target.value)}
             aria-label="Process name"
           />
-          <span className="rounded-full border-2 border-pine bg-pine/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-pine">
+          <span className="rounded-none border-2 border-pine bg-pine/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-pine">
             Branch: {currentBranch.name}
           </span>
-          <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={undo} disabled={undoStack.length === 0} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
           <div className="flex gap-1" role="group" aria-label="View mode">
@@ -211,30 +211,30 @@ export default function App() {
                 key={v}
                 type="button"
                 onClick={() => setView(v)}
-                className={`rounded-md px-3 py-1.5 text-xs font-bold capitalize ${view === v ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}
+                className={`rounded-none px-3 py-1.5 text-xs font-bold capitalize ${view === v ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}
               >
                 {v === 'flow' ? 'Flow' : v === 'lanes' ? 'Lanes' : 'List'}
               </button>
             ))}
           </div>
           <div className="flex gap-1">
-            <button type="button" onClick={() => setModal('library')} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Library</button>
-            <button type="button" onClick={() => setModal('branches')} className="rounded-md border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Branches</button>
-            <button type="button" onClick={() => setModal('import')} className="rounded-md bg-signal px-3 py-1.5 text-xs font-bold text-white shadow-[2px_2px_0_#221a12]">Import</button>
+            <button type="button" onClick={() => setModal('library')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Library</button>
+            <button type="button" onClick={() => setModal('branches')} className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold">Branches</button>
+            <button type="button" onClick={() => setModal('import')} className="rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Import</button>
           </div>
         </div>
       </header>
 
-      {toast && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-full border-2 border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-lg">{toast}</div>}
+      {toast && <div className="fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-none border-2 border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-lg">{toast}</div>}
 
       <main className="mx-auto max-w-7xl px-4 py-5">
         {!hintDismissed && (
-          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border-2 border-gold bg-gold/15 p-3 text-sm leading-relaxed">
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-none border-2 border-gold bg-gold/15 p-3 text-sm leading-relaxed">
             <p>
-              <strong>How this works:</strong> this is a guided flow, not a blank canvas. Drag a step, tap <strong>+</strong> between steps to add one there,
-              or tell the chat what to change. Every move re-runs the audit — if it breaks something, you'll see it right away.
+              <strong>How this works:</strong> guided flow, not a blank canvas. Drag a step, tap <strong>+</strong> between steps to add one there,
+              or tell the chat what to change. Every move re-runs the audit. If it breaks, you see it.
             </p>
-            <button type="button" onClick={dismissHint} className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold">Got it ✕</button>
+            <button type="button" onClick={dismissHint} className="shrink-0 rounded-none border border-line bg-card px-2 py-1 text-xs font-bold">Got it ✕</button>
           </div>
         )}
 
@@ -244,7 +244,7 @@ export default function App() {
               key={p.id}
               type="button"
               onClick={() => loadProcess(p)}
-              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold ${p.id === process.id ? 'border-ink bg-ink text-paper' : 'border-ink bg-card text-ink'}`}
+              className={`rounded-none border-2 px-3 py-1.5 text-xs font-bold ${p.id === process.id ? 'border-ink bg-ink text-paper' : 'border-ink bg-card text-ink'}`}
             >
               {p.name}
             </button>
@@ -255,7 +255,7 @@ export default function App() {
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_380px]">
           <div>
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">{process.name}</h2>
+              <h2 className="font-display text-lg font-bold uppercase tracking-wide">{process.name}</h2>
               <p className="font-mono text-[11px] text-ink-soft">
                 {process.steps.length} steps · {audit.totalDurationMinutes} min · {audit.handoffCount} handoffs · health {audit.health}/100
               </p>
@@ -263,18 +263,18 @@ export default function App() {
             <p className="mb-3 text-xs text-ink-soft">{process.description}</p>
 
             {process.steps.length === 0 ? (
-              <div className="dot-grid rounded-lg border-2 border-dashed border-line bg-paper-deep p-6">
-                <p className="font-display text-xl font-bold">Start from a template — not from nothing.</p>
+              <div className="grid-lines rounded-none border-2 border-dashed border-line bg-paper-deep p-6">
+                <p className="font-display text-xl font-bold uppercase tracking-wide">Start from a template — not from nothing.</p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-3">
                   {SAMPLE_PROCESSES.map((p) => (
-                    <button key={p.id} type="button" onClick={() => loadProcess(p)} className="rounded-lg border-2 border-ink bg-card p-3 text-left shadow-[2px_2px_0_#221a12] hover:bg-paper">
+                    <button key={p.id} type="button" onClick={() => loadProcess(p)} className="rounded-none border-2 border-ink bg-card p-3 text-left shadow-[2px_2px_0_#000000] hover:bg-paper">
                       <span className="font-display text-sm font-bold">{p.name}</span>
                       <span className="mt-1 block text-xs text-ink-soft">{p.description}</span>
                       <span className="mt-2 block font-mono text-[11px] text-signal">{p.steps.length} steps →</span>
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-md bg-signal px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0_#221a12]">
+                <button type="button" onClick={() => setModal('import')} className="mt-3 rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">
                   Or paste in an SOP instead
                 </button>
               </div>
@@ -306,7 +306,7 @@ export default function App() {
                   role="tab"
                   aria-selected={rail === t}
                   onClick={() => setRail(t)}
-                  className={`flex-1 rounded-md px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
+                  className={`flex-1 rounded-none px-2 py-2 text-xs font-bold capitalize ${rail === t ? 'bg-ink text-paper' : 'bg-card text-ink-soft ring-1 ring-line'}`}
                 >
                   {t === 'chat' ? 'AI chat' : t === 'audit' ? `Audit ${audit.health}` : t === 'inspect' ? 'Inspect' : 'Export'}
                 </button>
@@ -314,7 +314,7 @@ export default function App() {
             </div>
             {rail === 'chat' && <ChatPanel process={process} onChatApplied={onChatApplied} onLoadProcess={loadProcess} />}
             {rail === 'audit' && <AuditPanel audit={audit} />}
-            {rail === 'inspect' && (selected ? <StepInspector step={selected} onChange={updateStep} /> : <p className="rounded-lg border-2 border-dashed border-line bg-card p-4 text-sm text-ink-soft">Select a step on the canvas to inspect and edit it.</p>)}
+            {rail === 'inspect' && (selected ? <StepInspector step={selected} onChange={updateStep} /> : <p className="rounded-none border-2 border-dashed border-line bg-card p-4 text-sm text-ink-soft">Select a step on the canvas to inspect and edit it.</p>)}
             {rail === 'export' && <ExportPanel process={process} />}
             {rail !== 'audit' && <AuditPanel audit={audit} />}
           </div>
@@ -323,8 +323,8 @@ export default function App() {
 
       <footer className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft">
-          <span>Reflow 0.2.0 · Branch: {currentBranch.name} · Autosaved in this browser</span>
-          <span>Portable JSON — the same map works in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
+          <span>Reflow 0.2.1 · Branch: {currentBranch.name} · Autosaved in this browser</span>
+          <span>Portable JSON — same map in Claude, ChatGPT and Reflow. No Reflow AI subscription.</span>
         </div>
       </footer>
 

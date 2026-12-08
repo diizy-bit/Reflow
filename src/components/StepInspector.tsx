@@ -8,7 +8,7 @@ interface Props {
   onChange: (step: ProcessStep) => void
 }
 
-const inputCls = 'mt-1 w-full rounded-md border-2 border-ink bg-paper px-2 py-1.5 text-sm'
+const inputCls = 'mt-1 w-full rounded-none border-2 border-ink bg-paper px-2 py-1.5 text-sm'
 
 export default function StepInspector({ step, onChange }: Props) {
   const amount = largestAmount(step.title)
@@ -17,10 +17,10 @@ export default function StepInspector({ step, onChange }: Props) {
     set(key, value.split(',').map((s) => s.trim()).filter(Boolean))
 
   return (
-    <section className="rounded-lg border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#221a12]">
-      <h2 className="font-display text-base font-bold">Step inspector</h2>
+    <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
+      <h2 className="font-display text-base font-bold uppercase tracking-wide">Step inspector</h2>
       {amount && (
-        <p className="mt-2 rounded-md border border-line bg-paper p-2 text-xs leading-relaxed text-ink-soft">
+        <p className="mt-2 rounded-none border border-line bg-paper p-2 text-xs leading-relaxed text-ink-soft">
           <strong className="text-ink">Smart check:</strong> detected {`$${amount.value.toLocaleString()}`} in this title.
           An owner does not clear a money check — a high-value money-out still needs an
           approval gate by a different owner before it.

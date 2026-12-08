@@ -69,8 +69,8 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
   const prompt = CLAUDE_AUDIT_PROMPT(process.name, processToJson(process))
 
   return (
-    <section className="rounded-lg border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#221a12]">
-      <h2 className="font-display text-base font-bold">AI chat</h2>
+    <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
+      <h2 className="font-display text-base font-bold uppercase tracking-wide">AI chat</h2>
       <p className="mt-0.5 text-xs text-ink-soft">
         Works with the Claude and ChatGPT you already pay for. No Reflow AI subscription, no API key stored here.
       </p>
@@ -89,7 +89,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`rounded-sm px-3 py-1.5 text-xs font-semibold ${
+            className={`rounded-none px-3 py-1.5 text-xs font-semibold ${
               mode === m ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'
             }`}
           >
@@ -101,16 +101,16 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
 
       {mode === 'local' && (
         <div className="mt-3">
-          <div className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-md border border-line bg-paper p-3">
+          <div className="flex max-h-72 flex-col gap-2 overflow-y-auto rounded-none border border-line bg-paper p-3">
             {messages.map((msg, i) => (
-              <div key={i} className={`max-w-[92%] whitespace-pre-wrap rounded-md px-3 py-2 text-sm leading-relaxed ${msg.role === 'user' ? 'self-end bg-ink text-paper' : 'self-start border border-line bg-card text-ink'}`}>
+              <div key={i} className={`max-w-[92%] whitespace-pre-wrap rounded-none px-3 py-2 text-sm leading-relaxed ${msg.role === 'user' ? 'self-end bg-ink text-paper' : 'self-start border border-line bg-card text-ink'}`}>
                 {msg.text}
               </div>
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] text-ink-soft hover:border-ink hover:text-ink">
+              <button key={s} type="button" onClick={() => send(s)} className="rounded-none border border-line bg-paper px-2.5 py-1 text-[11px] text-ink-soft hover:border-ink hover:text-ink">
                 {s}
               </button>
             ))}
@@ -123,13 +123,13 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             }}
           >
             <input
-              className="min-w-0 flex-1 rounded-md border-2 border-ink bg-paper px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-2 text-sm"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder='Try "move payment before contract"…'
               aria-label="Ask the local assistant"
             />
-            <button type="submit" className="rounded-md bg-signal px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0_#221a12]">Send</button>
+            <button type="submit" className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Send</button>
           </form>
           <p className="mt-2 text-[11px] text-ink-soft">
             Local mode parses commands and runs the same audit engine as the canvas. It never calls an AI service.
@@ -144,17 +144,17 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
             <strong className="text-ink"> 2.</strong> Paste their reply back below and import it — Reflow validates the JSON, shows the diff, and re-audits it.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => copy('prompt', prompt)} className="rounded-md bg-ink px-3 py-1.5 text-xs font-bold text-paper">
+            <button type="button" onClick={() => copy('prompt', prompt)} className="rounded-none bg-ink px-3 py-1.5 text-xs font-bold text-paper">
               {copied === 'prompt' ? 'Copied ✓' : 'Copy map + prompt'}
             </button>
-            <button type="button" onClick={() => copy('json', processToJson(process))} className="rounded-md border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">
+            <button type="button" onClick={() => copy('json', processToJson(process))} className="rounded-none border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">
               {copied === 'json' ? 'Copied ✓' : 'Copy JSON only'}
             </button>
           </div>
           <label className="block text-xs font-semibold text-ink-soft">
             Paste Claude / ChatGPT's reply here
             <textarea
-              className="mt-1 w-full rounded-md border-2 border-ink bg-paper px-2 py-1.5 font-mono text-xs"
+              className="mt-1 w-full rounded-none border-2 border-ink bg-paper px-2 py-1.5 font-mono text-xs"
               rows={5}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
@@ -163,12 +163,12 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
 ```"
             />
           </label>
-          {pasteError && <p className="rounded-md bg-danger/10 p-2 text-xs text-danger">{pasteError}</p>}
-          <button type="button" onClick={importReply} className="self-start rounded-md bg-signal px-3 py-1.5 text-xs font-bold text-white shadow-[2px_2px_0_#221a12]">
+          {pasteError && <p className="rounded-none bg-danger/10 p-2 text-xs text-danger">{pasteError}</p>}
+          <button type="button" onClick={importReply} className="self-start rounded-none bg-signal px-3 py-1.5 text-xs font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">
             Read reply &amp; show diff
           </button>
           {pasteDiff && (
-            <div className="rounded-md border border-line bg-paper p-3 text-xs leading-relaxed">
+            <div className="rounded-none border border-line bg-paper p-3 text-xs leading-relaxed">
               <p className="font-bold">Diff vs current map</p>
               <p>Added: {pasteDiff.diff.added.length ? pasteDiff.diff.added.join(', ') : '—'}</p>
               <p>Removed: {pasteDiff.diff.removed.length ? pasteDiff.diff.removed.join(', ') : '—'}</p>
@@ -180,7 +180,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
                   setPasteDiff(null)
                   setReplyText('')
                 }}
-                className="mt-2 rounded-md bg-pine px-3 py-1.5 text-xs font-bold text-white"
+                className="mt-2 rounded-none bg-pine px-3 py-1.5 text-xs font-bold text-[#0E1113]"
               >
                 Apply this version to the canvas
               </button>
@@ -190,7 +190,7 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
       )}
 
       {mode === 'connected' && (
-        <div className="mt-3 rounded-md border border-dashed border-line bg-paper p-3 text-sm leading-relaxed">
+        <div className="mt-3 rounded-none border border-dashed border-line bg-paper p-3 text-sm leading-relaxed">
           <p className="font-bold">Connected mode — coming next, not live yet.</p>
           <p className="mt-1 text-xs text-ink-soft">
             This is where Claude (via MCP) and ChatGPT (via a GPT Action) will read and write your maps directly — still using the subscriptions you

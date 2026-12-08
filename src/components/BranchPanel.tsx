@@ -23,18 +23,18 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/60 p-4" onClick={onClose}>
-      <div className="mt-10 w-full max-w-xl rounded-lg border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#221a12]" onClick={(e) => e.stopPropagation()}>
+      <div className="mt-10 w-full max-w-xl rounded-none border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#000000]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="font-display text-xl font-bold">Branches — what-if versions</h2>
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide">Branches — what-if versions</h2>
             <p className="mt-1 text-xs text-ink-soft">Branch the current map, edit it independently, compare it against Main, and promote it when it wins. Main is never touched until you promote.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close branches" className="rounded-md border border-line px-2 py-1 text-sm">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close branches" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
         </div>
 
         <div className="mt-4 flex gap-2">
           <input
-            className="min-w-0 flex-1 rounded-md border-2 border-ink bg-paper px-3 py-2 text-sm"
+            className="min-w-0 flex-1 rounded-none border-2 border-ink bg-paper px-3 py-2 text-sm"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Branch name — e.g. No-QA fast lane"
@@ -48,7 +48,7 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
                 setName('')
               }
             }}
-            className="rounded-md bg-signal px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0_#221a12]"
+            className="rounded-none bg-signal px-4 py-2 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]"
           >
             Branch current map
           </button>
@@ -59,10 +59,10 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
             const audit = runAudit(b.process)
             const isCurrent = b.id === currentBranchId
             return (
-              <li key={b.id} className={`flex items-center justify-between gap-2 rounded-md border-2 px-3 py-2 ${isCurrent ? 'border-signal bg-paper' : 'border-line bg-paper'}`}>
+              <li key={b.id} className={`flex items-center justify-between gap-2 rounded-none border-2 px-3 py-2 ${isCurrent ? 'border-signal bg-paper' : 'border-line bg-paper'}`}>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">
-                    {b.name} {isCurrent && <span className="rounded-sm bg-signal px-1.5 py-0.5 text-[10px] text-white">CURRENT</span>}
+                    {b.name} {isCurrent && <span className="rounded-none bg-signal px-1.5 py-0.5 text-[10px] text-[#0E1113]">CURRENT</span>}
                   </p>
                   <p className="font-mono text-[11px] text-ink-soft">
                     {b.process.steps.length} steps · health {audit.health}/100 · {audit.totalDurationMinutes} min · from {b.parentName ?? '—'}
@@ -70,12 +70,12 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
                 </div>
                 <div className="flex shrink-0 gap-1">
                   {!isCurrent && (
-                    <button type="button" onClick={() => onSwitch(b.id)} className="rounded-sm bg-ink px-2 py-1 text-xs font-bold text-paper">Switch</button>
+                    <button type="button" onClick={() => onSwitch(b.id)} className="rounded-none bg-ink px-2 py-1 text-xs font-bold text-paper">Switch</button>
                   )}
                   {b.id !== 'main' && (
                     <>
-                      <button type="button" onClick={() => onPromote(b.id)} className="rounded-sm bg-pine px-2 py-1 text-xs font-bold text-white">Promote to Main</button>
-                      <button type="button" onClick={() => onDelete(b.id)} className="rounded-sm border border-line bg-card px-2 py-1 text-xs text-danger">Delete</button>
+                      <button type="button" onClick={() => onPromote(b.id)} className="rounded-none bg-pine px-2 py-1 text-xs font-bold text-[#0E1113]">Promote to Main</button>
+                      <button type="button" onClick={() => onDelete(b.id)} className="rounded-none border border-line bg-card px-2 py-1 text-xs text-danger">Delete</button>
                     </>
                   )}
                 </div>
@@ -86,22 +86,22 @@ export default function BranchPanel({ branches, currentBranchId, onSwitch, onCre
 
         {branches.length >= 2 && (
           <div className="mt-5 border-t-2 border-line pt-4">
-            <h3 className="font-display text-base font-bold">Compare branches</h3>
+            <h3 className="font-display text-base font-bold uppercase tracking-wide">Compare branches</h3>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-              <select value={compareA} onChange={(e) => setCompareA(e.target.value)} className="rounded-md border-2 border-ink bg-paper px-2 py-1.5 text-sm" aria-label="Compare branch A">
+              <select value={compareA} onChange={(e) => setCompareA(e.target.value)} className="rounded-none border-2 border-ink bg-paper px-2 py-1.5 text-sm" aria-label="Compare branch A">
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
               <span className="font-bold text-ink-soft">vs</span>
-              <select value={compareB} onChange={(e) => setCompareB(e.target.value)} className="rounded-md border-2 border-ink bg-paper px-2 py-1.5 text-sm" aria-label="Compare branch B">
+              <select value={compareB} onChange={(e) => setCompareB(e.target.value)} className="rounded-none border-2 border-ink bg-paper px-2 py-1.5 text-sm" aria-label="Compare branch B">
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
             </div>
             {comparison && branchA && branchB && (
-              <div className="mt-3 overflow-x-auto rounded-md border border-line bg-paper">
+              <div className="mt-3 overflow-x-auto rounded-none border border-line bg-paper">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-line font-mono text-[11px] text-ink-soft">

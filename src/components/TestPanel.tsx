@@ -90,15 +90,15 @@ export default function TestPanel({ onLoad }: Props) {
   const [result, setResult] = useState<{ name: string; audit: AuditResult; process: Process } | null>(null)
 
   return (
-    <section className="rounded-lg border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#221a12]">
-      <h2 className="font-display text-base font-bold">Try these tests</h2>
+    <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
+      <h2 className="font-display text-base font-bold uppercase tracking-wide">Try these tests</h2>
       <p className="mt-1 text-xs text-ink-soft">One tap runs the audit on a built test case. Load it into the canvas to play with it.</p>
       <div className="mt-3 flex flex-col gap-2">
         {TESTS.map((t) => (
           <button
             key={t.name}
             type="button"
-            className="rounded-md border border-line bg-paper px-3 py-2 text-left hover:border-ink"
+            className="rounded-none border border-line bg-paper px-3 py-2 text-left hover:border-ink"
             onClick={() => {
               const process = t.build()
               setResult({ name: t.name, audit: runAudit(process), process })
@@ -110,7 +110,7 @@ export default function TestPanel({ onLoad }: Props) {
         ))}
       </div>
       {result && (
-        <div className="mt-3 rounded-md bg-ink p-3 text-xs text-paper">
+        <div className="mt-3 rounded-none bg-ink p-3 text-xs text-paper">
           <p className="font-bold">{result.name} → health {result.audit.health}/100</p>
           <p className="mt-1">{result.audit.errors.length} errors · {result.audit.warnings.length} warnings · {result.audit.infos.length} info</p>
           <ul className="mt-2 flex flex-col gap-1">
@@ -118,7 +118,7 @@ export default function TestPanel({ onLoad }: Props) {
               <li key={f.id}>• [{f.severity}] {f.message}</li>
             ))}
           </ul>
-          <button type="button" onClick={() => onLoad(result.process)} className="mt-3 rounded-md bg-paper px-3 py-1.5 text-xs font-bold text-ink">
+          <button type="button" onClick={() => onLoad(result.process)} className="mt-3 rounded-none bg-paper px-3 py-1.5 text-xs font-bold text-ink">
             Load this into the canvas
           </button>
         </div>

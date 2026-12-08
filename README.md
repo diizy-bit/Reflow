@@ -95,22 +95,33 @@ Verified reference cases (also unit-tested in
   (health, cycle time, handoffs, errors/warnings, added/removed/moved
   steps), promote to Main when it wins.
 
-## Brand
+## Brand — hybrid, picked Dec 8, 2026
 
-Reflow looks like a well-made paper tool, not a generic AI dashboard.
-Tokens live in `src/brand/tokens.ts` and `src/index.css` (`@theme`):
+Trey picked from four brand sheets: **C and D are the favourites**.
+The hybrid takes **D's logo and colours** and **C's vibe**:
+**"Control Room by night."**
 
-- **Paper** `#F6F1E7` background, **deep paper** `#EDE3CE` canvas wells,
-  **card** `#FFFDF6`, **ink** `#221A12`, **ink-soft** `#6B5C49`,
-  **line** `#D8CCB4`
-- **Signal** vermilion `#D14D1F` — the one accent (actions, the route,
-  alerts). **Gold** `#E3A008` for approvals, **pine** `#2E5A4C` for healthy.
-- **Type:** Fraunces (display serif) for headings and step titles,
-  IBM Plex Sans for body, IBM Plex Mono for numbers/labels.
-- **Logo:** `src/brand/Logo.tsx` — an ink route that bends around a block
-  and carries on, vermilion start dot and arrowhead. No emoji, no sparkle.
-- Deliberately avoided: purple/blue gradients, glassmorphism, Inter-on-white
-  with rounded-everything.
+- **From D (The Night Console):** the dark pro-tool base — console
+  `#0E1113`, panel `#1C2321`, panel-deep `#151A18`, text `#E6EBE8` —
+  and the mint signal `#3DDC97`, the one accent colour. Warning amber
+  `#FFB454` for approvals/faults, hard red `#FF5C57` for errors.
+  The logo is D's mark: a mint `r_` terminal prompt on a graphite
+  square tile (`src/brand/Logo.tsx`).
+- **From C (The Control Room):** the vibe — Swiss discipline. Square
+  corners everywhere (no border radius), one type family used hard,
+  hierarchy from size and weight alone, a strict square grid on the
+  canvas, blunt copy ("Move the step. See what breaks." / "Two faults.
+  Fix them."). No softness, no decoration.
+- **Type:** Archivo (display + UI, 600–900, uppercase headings) and
+  JetBrains Mono for data — amounts, scores, diffs, labels.
+- **Voice:** blunt and factual. "Diff: +1 step, −43 health. Cause:
+  ungated payment." Never "Supercharge your workflow synergy."
+- Deliberately avoided: purple/blue gradients, glassmorphism,
+  rounded-everything, Inter-on-white, and generic AI dark-mode clichés.
+  Dark-only by design — this is a control surface, not a document.
+
+Tokens live in `src/brand/tokens.ts` and `src/index.css` (`@theme`).
+The v0.2 warm-paper look (Direction A) is fully replaced.
 
 ## Run it
 
@@ -145,6 +156,7 @@ src/
 
 ## Status
 
-0.2.0 — guided flow canvas (Flow / Lanes / List), brand system, AI chat
+0.2.1 — hybrid brand (C vibe + D logo/colours: "Control Room by night"),
+guided flow canvas (Flow / Lanes / List), AI chat
 (Local + Paste-in, Connected documented), library + share links, SOP import,
 branches with compare/promote, 37 tests. Private repo; Vercel site public.

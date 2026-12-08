@@ -28,7 +28,7 @@ function Connector({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         title="Add a step here"
         aria-label="Add a step here"
-        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-card text-sm font-bold leading-none text-signal shadow-sm transition hover:bg-signal hover:text-white"
+        className="relative z-10 flex h-6 w-6 items-center justify-center rounded-none border-2 border-ink bg-card text-sm font-bold leading-none text-signal shadow-sm transition hover:bg-signal hover:text-[#0E1113]"
       >
         +
       </button>
@@ -41,8 +41,8 @@ function EndCap({ label, tone }: { label: string; tone: 'start' | 'end' }) {
   return (
     <div className="mx-auto flex w-full max-w-xl justify-center">
       <span
-        className={`rounded-full border-2 px-4 py-1 font-mono text-[11px] font-semibold tracking-widest ${
-          tone === 'start' ? 'border-pine bg-pine text-white' : 'border-ink bg-ink text-paper'
+        className={`rounded-none border-2 px-4 py-1 font-mono text-[11px] font-semibold tracking-widest ${
+          tone === 'start' ? 'border-pine bg-pine text-[#0E1113]' : 'border-ink bg-ink text-paper'
         }`}
       >
         {label}
@@ -117,7 +117,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
   )
 
   const zoomBar = (
-    <div className="flex items-center gap-1 rounded-md border-2 border-ink bg-card px-1 py-0.5 shadow-[2px_2px_0_#221a12]">
+    <div className="flex items-center gap-1 rounded-none border-2 border-ink bg-card px-1 py-0.5 shadow-[2px_2px_0_#000000]">
       <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))} className="px-2 py-0.5 font-bold">−</button>
       <span className="w-11 text-center font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
       <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(1.4, +(z + 0.1).toFixed(2)))} className="px-2 py-0.5 font-bold">+</button>
@@ -127,8 +127,8 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
 
   if (steps.length === 0) {
     return (
-      <div className="dot-grid rounded-lg border-2 border-dashed border-line bg-paper-deep p-8 text-center">
-        <p className="font-display text-xl font-bold">No steps yet — that's fine.</p>
+      <div className="grid-lines rounded-none border-2 border-dashed border-line bg-paper-deep p-8 text-center">
+        <p className="font-display text-xl font-bold uppercase tracking-wide">No steps yet — that's fine.</p>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
           Start from a template below, paste in an SOP, or add your first step. Reflow lays the flow out for you — you never start from a blank void.
         </p>
@@ -148,17 +148,17 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
           <p className="font-mono text-[11px] text-ink-soft">Swimlanes by owner — drag a step to another lane to reassign it.</p>
           {zoomBar}
         </div>
-        <div className="dot-grid overflow-x-auto rounded-lg border-2 border-ink bg-paper-deep p-3" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
+        <div className="grid-lines overflow-x-auto rounded-none border-2 border-ink bg-paper-deep p-3" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
           <div className="flex min-w-max flex-col gap-3">
             {owners.map((owner) => {
               const laneSteps = steps.filter((s) => (s.owner || 'Unassigned') === owner)
               const laneMins = laneSteps.reduce((n, s) => n + s.durationMinutes, 0)
               return (
-                <div key={owner} className="flex items-start gap-3 rounded-md border-2 border-line bg-card p-3">
+                <div key={owner} className="flex items-start gap-3 rounded-none border-2 border-line bg-card p-3">
                   <div className="w-32 shrink-0">
                     <p className="font-display text-sm font-bold">{owner}</p>
                     <p className="font-mono text-[11px] text-ink-soft">{laneSteps.length} steps · {laneMins} min</p>
-                    <button type="button" onClick={() => onAddStepAt(steps.findIndex((s) => s.id === laneSteps[laneSteps.length - 1].id) + 1, owner === 'Unassigned' ? '' : owner)} className="mt-2 rounded-sm border border-ink px-2 py-0.5 text-[11px] font-semibold text-signal">+ Add here</button>
+                    <button type="button" onClick={() => onAddStepAt(steps.findIndex((s) => s.id === laneSteps[laneSteps.length - 1].id) + 1, owner === 'Unassigned' ? '' : owner)} className="mt-2 rounded-none border border-ink px-2 py-0.5 text-[11px] font-semibold text-signal">+ Add here</button>
                   </div>
                   <SortableContext items={laneSteps.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
                     <div className="flex flex-1 items-stretch gap-2 overflow-x-auto pb-1">
@@ -189,7 +189,7 @@ export default function FlowCanvas({ steps, view, selectedId, findings, onReorde
         </p>
         {zoomBar}
       </div>
-      <div className="dot-grid rounded-lg border-2 border-ink bg-paper-deep px-3 py-4" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
+      <div className="grid-lines rounded-none border-2 border-ink bg-paper-deep px-3 py-4" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
         <SortableContext items={steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col items-center">
             {view === 'flow' && <EndCap label="▶ START" tone="start" />}

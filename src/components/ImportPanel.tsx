@@ -38,27 +38,27 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/60 p-4" onClick={onClose}>
-      <div className="mt-10 w-full max-w-lg rounded-lg border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#221a12]" onClick={(e) => e.stopPropagation()}>
+      <div className="mt-10 w-full max-w-lg rounded-none border-2 border-ink bg-card p-5 shadow-[4px_4px_0_#000000]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="font-display text-xl font-bold">Import a process</h2>
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide">Import a process</h2>
             <p className="mt-1 text-xs text-ink-soft">Paste an SOP or a list of steps — Reflow builds a draggable map from it. Owners and systems are guessed from keywords where the text gives a clue, and left blank otherwise.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close import" className="rounded-md border border-line px-2 py-1 text-sm">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close import" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
         </div>
 
         <textarea
-          className="mt-4 w-full rounded-md border-2 border-ink bg-paper px-3 py-2 font-mono text-xs leading-relaxed"
+          className="mt-4 w-full rounded-none border-2 border-ink bg-paper px-3 py-2 font-mono text-xs leading-relaxed"
           rows={7}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={'1. Discovery call (Sales, 60 min)\n2. Send proposal by email\n3. Agreement signed in DocuSign\n4. Collect payment via Stripe\n5. Provision account'}
           aria-label="Paste SOP text"
         />
-        {error && <p className="mt-2 rounded-md bg-danger/10 p-2 text-xs text-danger">{error}</p>}
+        {error && <p className="mt-2 rounded-none bg-danger/10 p-2 text-xs text-danger">{error}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" onClick={buildFromDoc} className="rounded-md bg-signal px-4 py-1.5 text-sm font-bold text-white shadow-[2px_2px_0_#221a12]">Build map from text</button>
-          <label className="cursor-pointer rounded-md border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">
+          <button type="button" onClick={buildFromDoc} className="rounded-none bg-signal px-4 py-1.5 text-sm font-bold text-[#0E1113] shadow-[2px_2px_0_#000000]">Build map from text</button>
+          <label className="cursor-pointer rounded-none border border-ink bg-paper px-3 py-1.5 text-xs font-semibold">
             Import JSON file
             <input
               type="file"
@@ -74,7 +74,7 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
         </div>
 
         {result && (
-          <div className="mt-3 rounded-md border border-line bg-paper p-3 text-sm">
+          <div className="mt-3 rounded-none border border-line bg-paper p-3 text-sm">
             <p className="font-bold">{result.process.steps.length} steps parsed · {result.guessedOwners} owners guessed</p>
             <ol className="mt-2 list-decimal pl-5 text-xs leading-relaxed">
               {result.process.steps.map((s) => (
@@ -90,7 +90,7 @@ export default function ImportPanel({ onLoad, onClose }: Props) {
                 onLoad(result.process)
                 onClose()
               }}
-              className="mt-3 rounded-md bg-pine px-4 py-1.5 text-xs font-bold text-white"
+              className="mt-3 rounded-none bg-pine px-4 py-1.5 text-xs font-bold text-[#0E1113]"
             >
               Load this map
             </button>

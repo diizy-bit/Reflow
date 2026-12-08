@@ -1,37 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f6f1e7;
-  --color-paper-deep: #ede3ce;
-  --color-card: #fffdf6;
-  --color-ink: #221a12;
-  --color-ink-soft: #6b5c49;
-  --color-line: #d8ccb4;
-  --color-signal: #d14d1f;
-  --color-signal-deep: #9e3410;
-  --color-gold: #e3a008;
-  --color-pine: #2e5a4c;
-  --color-clay: #c96f4a;
-  --color-danger: #b3261e;
-  --font-display: "Fraunces", "Iowan Old Style", Palatino, Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Hybrid brand (C vibe + D colours/logo), Dec 8 2026. Token names are
+     the v0.2 names, remapped: paper is now the dark console, ink is now
+     the light text. */
+  --color-console: #0e1113;
+  --color-panel: #1c2321;
+  --color-mint: #3ddc97;
+  --color-paper: #0e1113;
+  --color-paper-deep: #151a18;
+  --color-card: #1c2321;
+  --color-ink: #e6ebe8;
+  --color-ink-soft: #8fa39b;
+  --color-line: #2e3835;
+  --color-signal: #3ddc97;
+  --color-signal-deep: #1fa36b;
+  --color-gold: #ffb454;
+  --color-pine: #3ddc97;
+  --color-clay: #ffb454;
+  --color-danger: #ff5c57;
+  /* C: one family, used hard. Archivo for display + UI, JetBrains Mono
+     for data (amounts, scores, diffs, labels). No serif, no italics. */
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html,
 body {
-  background: #f6f1e7;
-  color: #221a12;
-  font-family: "IBM Plex Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  background: #0e1113;
+  color: #e6ebe8;
+  font-family: "Archivo", "Arial Narrow", system-ui, sans-serif;
 }
 
-/* Dotted paper grid for the canvas — a working sheet, not a blank void. */
-.dot-grid {
-  background-image: radial-gradient(#d8ccb4 1px, transparent 1px);
+/* Square grid for the canvas — a control surface, not a blank void.
+   C's grid discipline on D's dark console. */
+.grid-lines {
+  background-image:
+    linear-gradient(#1c2321 1px, transparent 1px),
+    linear-gradient(90deg, #1c2321 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 ::selection {
-  background: #d14d1f;
-  color: #fffdf6;
+  background: #3ddc97;
+  color: #0e1113;
 }
