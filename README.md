@@ -49,13 +49,14 @@ with no Reflow-only lock-in.
 | **Today** | Paste the map + prompt into Claude (Pro / Code / Desktop). Skill: `src/ai/SKILL.md`. | Paste the map + prompt into ChatGPT. Custom GPT instructions: `src/ai/CHATGPT.md`. |
 | **In the app** | Chat panel → **Paste-in** tab: copy map + prompt, paste the reply back, Reflow validates the JSON, shows the diff, re-audits it. Same flow for ChatGPT. | Same Paste-in flow. |
 | **Local (no key)** | Chat panel → **Local** tab: a rule-based assistant that parses commands, applies them, and runs the same audit engine. Works offline. | Same Local tab. |
-| **Later** | **Connected mode via MCP — read-only, live locally (v0.4.0).** Run `npm run mcp`, connect it in Claude Desktop / Claude Code (see `src/ai/MCP.md` and `.mcp.json`). Tools: `list_maps`, `get_map`, `audit_map`, `explain_step`, `what_breaks_if` — all read-only, all running the same audit engine as the app. No write tools yet. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
+| **Later** | **Connected mode via MCP — write-with-approval, live locally (v0.5.0).** Run `npm run mcp`, connect it in Claude Desktop / Claude Code (see `src/ai/MCP.md` and `.mcp.json`). Tools: `list_maps`, `get_map`, `audit_map`, `explain_step`, `what_breaks_if`, `compare_branches`, `list_proposals` (read-only) + `propose_reorder`, `propose_add_step`, `propose_create_branch` (stage only) + `approve_proposal` / `reject_proposal` (apply only after you approve in chat). Real maps live in `maps/*.json`, shared with the app via Export/Import JSON. No direct mutation tools. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
 
 What changes when Connected lands: no more paste-in/paste-back — you ask
 Claude or ChatGPT to "audit my onboarding map" and it reads the live map,
 proposes the change, and Reflow shows the diff and the new audit for
-approval. Same JSON, same audit, still no new subscription. (Read-only
-MCP is already there for Claude — see above. Write-with-approval is next.)
+approval. Same JSON, same audit, still no new subscription. (Write-with-
+approval MCP is already there for Claude — see above. It stages every
+change as a proposal and applies it only after you approve in chat.)
 
 ## The audit — smart, not just structural
 
@@ -150,7 +151,7 @@ npm install
 npm run dev      # local dev server
 npm run build    # typecheck + production build
 npm test         # vitest — audit engine, chat parser, import, branches, MCP tools
-npm run mcp      # build + start the read-only MCP server on stdio
+npm run mcp      # build + start the MCP server (write-with-approval) on stdio
 npm run mcp:build # bundle the MCP server to packages/mcp/dist/server.js
 ```
 
@@ -173,11 +174,18 @@ src/
                SKILL.md (Claude), CHATGPT.md (Custom GPT + GPT Action),
                MCP.md (connected-mode contract), Claude audit prompt + SOP generator
   library/     localStorage library + autosave + share-link encode/decode
-  mcp/         Read-only MCP server (v0.4.0): list_maps, get_map,
-               audit_map, explain_step, what_breaks_if — stdio entry
-               (stdio.ts), SDK transport (server.ts), pure handlers
-               (tools.ts). No write tools. Built by scripts/build-mcp.mjs
+  mcp/         MCP server (v0.5.0): the five read-only tools plus
+               compare_branches + list_proposals (read-only), the
+               propose_* staging tools, and approve/reject_proposal —
+               stdio entry (stdio.ts), SDK transport (server.ts), pure
+               handlers (tools.ts), proposals (proposals.ts), file-backed
+               shared store (fileStore.ts, maps/*.json). NO direct
+               mutation tools. Built by scripts/build-mcp.mjs
                to packages/mcp/dist/server.js (gitignored build artifact).
+  maps/        Shared map store: one portable-JSON file per map
+               (maps/<id>.json) + README.md. The server reads these;
+               the app bridges via Export/Import JSON.
+               maps/.proposals.json is gitignored working state.
   components/  Canvas views (Timeline default, Flow / Lanes / List),
                step nodes, AI chat panel (Local / Paste-in / Connected),
                audit panel, step inspector, library / import / branch
@@ -187,6 +195,23 @@ src/
 
 ## Status
 
+0.5.0 — Write-with-approval MCP + shared map store (Dec 9, 2026).
+`src/mcp/` now exposes your real maps: one portable-JSON file per map
+in `maps/*.json`, read on every tool call, plus the three bundled
+samples (a file with a sample's id wins). Twelve tools over stdio: the
+five original read-only tools, `compare_branches` and `list_proposals`
+(read-only), `propose_reorder` / `propose_add_step` /
+`propose_create_branch` (stage a change with the real before/after
+audit — the map is NOT touched), and `approve_proposal` /
+`reject_proposal` (the only path that writes a map file, and only
+after you approve in chat). Approval re-runs the real audit and
+refuses stale proposals whose map moved on. No direct mutation tools
+exist, by design and by test. Reference cases hold: ungated "Pay the
+client 100,000" → 57/100, gated → 86/100, payment moved before its
+gate → 32/100; staging a gate into the ungated map → 79/100 (errors
+gone; the gate's output is unused until the pay step consumes it).
+The web app bridges via Export/Import JSON (it is static, so it can't
+read `maps/` directly). 109 tests.
 0.4.0 — Read-only MCP server (Dec 8, 2026). `src/mcp/` exposes the
 sample maps and the audit engine to Claude Desktop / Claude Code over
 stdio, using the Claude subscription the user already pays for — no

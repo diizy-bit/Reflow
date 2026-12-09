@@ -1,15 +1,17 @@
-# Reflow — MCP server (read-only, v0.4.0)
+# Reflow — MCP server (write-with-approval, v0.5.0)
 
-> **Status: built and tested, read-only.** The MCP server is live
-> locally in `src/mcp/` (entry: `src/mcp/stdio.ts`, bundled to
-> `packages/mcp/dist/server.js` by `npm run mcp:build`). It exposes
-> the sample maps and the audit engine to Claude Desktop / Claude Code
-> over stdio, using the Claude subscription the user already pays for.
+> **Status: built and tested, write-with-approval.** The MCP server is
+> live locally in `src/mcp/` (entry: `src/mcp/stdio.ts`, bundled to
+> `packages/mcp/dist/server.js` by `npm run mcp:build`). It exposes your
+> real maps and the audit engine to Claude Desktop / Claude Code over
+> stdio, using the Claude subscription the user already pays for.
 > There is no API key, no Reflow AI tier, and no billing.
 >
-> **Write tools are deliberately not built yet.** Reordering, adding
-> steps, branches, and saving come later, write-with-approval, after
-> this read-only surface has been tested.
+> **There are still no direct mutation tools.** Claude cannot reorder,
+> add, save, or delete anything directly. It can only *propose* a
+> change, and the change lands only when you explicitly approve it —
+> see the approval flow below. That is the design, not a missing
+> feature.
 
 ## Run it
 
@@ -49,58 +51,168 @@ after one `npm run mcp:build`.) Restart Claude Desktop, then ask
 "list my Reflow maps" or "audit the client onboarding map".
 
 **Smoke test** — the server speaks plain JSON-RPC on stdio; `tools/list`
-returns the five tools below, `tools/call` on `reflow.audit_map` with
+returns the twelve tools below, `tools/call` on `reflow.audit_map` with
 `{"mapId": "client-onboarding"}` returns health 100.
 
-## Tool surface (built, v0.4.0)
+## The shared map store — how Claude sees your real maps
+
+Maps live as files in `maps/` at the repo root — one portable-JSON file
+per map (`maps/<id>.json`, schema `reflow-process/1`). The server reads
+that directory on every tool call, so a file dropped in is visible to
+the next call with no restart. The three bundled samples are always
+listed too; a file with a sample's id wins, which is how an approved
+change to a sample is stored (the bundled sample is never edited).
+Full rules: `maps/README.md`.
+
+The web app is a static Vercel site with no backend, so it cannot read
+`maps/` directly. The bridge is the portable JSON it already
+exports/imports:
+
+- **App → Claude:** in the app, Export rail tab → JSON tab → Download.
+  Save the file as `maps/<id>.json` in the repo (filename must match
+  the map's id). Claude now sees it in `list_maps`.
+- **Claude → App:** after you approve a change, the map is written to
+  `maps/<id>.json`. In the app, ☰ Views → Import → Import JSON file,
+  and pick that file. The app's own Library/autosave in localStorage is
+  untouched — the file store is an additional source, not a replacement.
+
+Override the directory with `REFLOW_MAPS_DIR` if the repo lives
+elsewhere. A file that isn't valid Reflow JSON is skipped on list
+(named on stderr) and throws a clear error on get — one bad file never
+breaks the server.
+
+## Tool surface (built, v0.5.0)
+
+### Read-only (annotated `readOnlyHint: true`)
 
 | Tool | Input | Returns |
 |---|---|---|
-| `reflow.list_maps` | — | Sample maps: id, name, health, step count, time, handoffs |
+| `reflow.list_maps` | — | Your maps from `maps/*.json` + samples: id, name, health, step count, time, handoffs |
 | `reflow.get_map` | `mapId` | Full process JSON |
 | `reflow.audit_map` | `mapId` | Health score + findings (same engine as `src/audit/engine.ts`) |
 | `reflow.explain_step` | `mapId`, `stepId` | One step in context: neighbours, inputs/outputs, findings |
 | `reflow.what_breaks_if` | `mapId`, `stepId`, `moveToIndex` | Simulated audit after moving the step — **nothing is applied** |
+| `reflow.compare_branches` | `mapIdA`, `mapIdB` **or** `proposalId` | Health/time/handoffs/errors for both sides, added/removed/moved steps — **nothing is applied** |
+| `reflow.list_proposals` | `status?` | Staged proposals and their status (pending / approved / rejected) |
 
-All five tools are annotated `readOnlyHint: true` (and
-`destructiveHint: false`, `idempotentHint: true`). There is no
-`reorder`, `add_step`, `create`, `delete`, or `save` tool — a test
-asserts that none exists.
+### Proposals — stage a change, never apply it
 
-## Limits of read-only v0.4.0 (honest)
+Annotated `readOnlyHint: false`, `destructiveHint: false`: they write
+only to the proposals file (`maps/.proposals.json`), never to a map.
 
-- **Maps:** only the three sample maps bundled in
-  `src/data/samples.ts` (Client Onboarding, Order Fulfillment,
-  Content Approval). User maps live in the browser's localStorage,
-  which a local server process cannot read. Claude can audit and
-  explain those samples, and simulate moves on them — it cannot yet
-  see a map you built in the web app. That is the next piece
-  (write-with-approval, with a shared map store).
-- **The server is local, not deployed.** Vercel hosts the web app;
-  the MCP server runs on your machine, on stdio, next to Claude
-  Desktop / Claude Code.
+| Tool | Input | Returns |
+|---|---|---|
+| `reflow.propose_reorder` | `mapId`, `stepId`, `moveToIndex` | Proposal id, before/after audit, health change, what breaks |
+| `reflow.propose_add_step` | `mapId`, `step` (title, owner, system, type, duration, inputs, outputs), `position` | Proposal id, before/after audit, health change |
+| `reflow.propose_create_branch` | `mapId`, `branchName`, optional `moves` / `addSteps` | Proposal id for a what-if copy (new id `<map>--<branch>`), before/after audit |
+| `reflow.reject_proposal` | `proposalId` | Confirmation; the map is untouched |
+
+### Approval — the only tools that change a map
+
+| Tool | Input | Returns |
+|---|---|---|
+| `reflow.approve_proposal` | `proposalId` | **Applies** the staged change: re-runs the real audit, writes `maps/<id>.json`, reports before/after health. Annotated `destructiveHint: true`. |
+
+There is no `reorder`, `add_step`, `save_map`, `delete_map`, or
+`update_map` tool — a test asserts none exists.
+
+## The approval flow (exact)
+
+1. **You ask Claude for a change** — "move payment before contract",
+   "add an approval step before paying the client", "try a branch where
+   payment goes first".
+2. **Claude proposes, never applies.** It calls `what_breaks_if` or
+   `compare_branches` to explore, then `propose_*`, which returns a
+   proposal id plus the before/after audit (health, errors, warnings,
+   what breaks). The stored map is unchanged — `audit_map` still shows
+   the old health.
+3. **Claude shows you the diff and asks.** You see the health change
+   (e.g. 86 → 32) and the findings before anything happens.
+4. **You approve in chat** ("yes, do it") **or in the app** (open the
+   map, make the same change by hand — the proposal stays pending and
+   goes stale, see below).
+5. **Claude calls `reflow.approve_proposal`** with the proposal id.
+   The server re-runs the real audit on the current map and the staged
+   result, then writes `maps/<id>.json` and reports the before/after
+   health. Approving a branch writes `maps/<new-id>.json`, and the
+   branch shows up in `list_maps`.
+6. **You say no?** Claude calls `reflow.reject_proposal`. Nothing
+   changes.
+
+**Stale proposals:** a proposal records the map's step order at
+proposal time. If the map changes after the proposal was made (you
+edited it in the app, or another proposal was approved first),
+`approve_proposal` refuses with a clear error instead of silently
+clobbering work. Reject the stale proposal and ask Claude to re-propose
+against the current map. A proposal that is already approved or
+rejected cannot be approved again.
+
+## How to try it (Claude Code / Claude Desktop)
+
+In Claude Code (in the repo folder) or Claude Desktop, with the server
+connected:
+
+```
+list my Reflow maps
+audit the client onboarding map
+what breaks if I move Collect payment to the front?
+propose moving Collect payment to the front
+```
+
+Claude stages the proposal and shows the before/after audit
+(100 → 75: the payment's input isn't produced yet, and the agreement
+it used to consume is now unused). Say **"yes, apply
+it"** and Claude calls `approve_proposal` — the map file is written and
+`audit_map` now shows 75. Say **"no"** and it calls `reject_proposal`
+— the map stays at 100.
+
+The canonical money case, end to end:
+
+```
+propose adding an approval step "Approve payment of $100,000" by Manager
+before "Pay the client 100,000" in the pay-test map
+```
+
+Staging it reports 57 → 79 with the two money-out errors gone (79,
+not 86: the gate's `payment approved` output is unused because the pay
+step still lists `signed agreement` as its input — one extra warning).
+Approve it and the file is written at 79.
 
 ## Rules the server follows
 
 - The audit engine is the single source of truth — the server imports
   `src/audit/engine.ts`, it does not re-implement the checks.
-- A reorder is a proposed change: `what_breaks_if` returns the
-  simulated map's new audit, so Claude can explain what breaks before
-  the user approves anything — and nothing is applied.
 - Money-out rules apply server-side too: a $10,000+ payment with no
   approval gate by a different owner must flag, owner or not.
   Verified: "Pay the client 100,000" ungated → 57/100; same step
-  preceded by "Approve payment of $100,000" (different owner) → 86/100.
+  preceded by "Approve payment of $100,000" (different owner) → 86/100;
+  moving the payment before its gate → 32/100.
 - Never invent owners, amounts, or steps. Missing data is reported,
-  not filled in. Unknown map/step ids return a clear error naming the
-  known ids.
+  not filled in. Unknown map/step/proposal ids return a clear error
+  naming the known ids.
+- Proposals persist in `maps/.proposals.json`, so they survive a
+  server restart. That file is gitignored — it is working state, not
+  content.
+
+## Limits of v0.5.0 (honest)
+
+- **The web app still can't read `maps/` directly.** It is a static
+  site; the bridge is Export/Import JSON (above). A live sync between
+  the app and the file store needs a backend, which Reflow doesn't
+  have — and isn't getting one just for this.
+- **Approval happens in chat**, not in the app UI. There is no
+  in-app proposals inbox yet; `list_proposals` is the inbox, via
+  Claude.
+- **The server is local, not deployed.** Vercel hosts the web app;
+  the MCP server runs on your machine, on stdio, next to Claude
+  Desktop / Claude Code.
 
 ## What changes for the user when this lands
 
-Today (v0.4.0, read-only): open Claude Desktop / Claude Code, ask
-"audit my onboarding map" or "what breaks if I move payment first?",
-and Claude reads the sample map, runs the same audit the app runs,
-and explains it — no paste-in/paste-back, no new subscription.
-After write-with-approval lands: "move payment before contract"
-proposes the change, and Reflow shows the diff and the new audit for
-approval. Same JSON, same audit, no new subscription.
+Today (v0.5.0): open Claude Desktop / Claude Code, ask "audit my
+onboarding map" or "what breaks if I move payment first?", and Claude
+reads your real map from `maps/`, runs the same audit the app runs,
+and explains it. Ask for a change and it proposes it with the
+before/after audit — you approve in chat, Claude applies it, and the
+map file is updated. Import that file in the app and the change is
+there. No paste-in/paste-back, no new subscription.

@@ -167,11 +167,16 @@ describe('MCP server (in-memory transport)', () => {
     return client
   }
 
-  it('exposes exactly the five read-only tools, all annotated read-only', async () => {
+  it('exposes the five original read-only tools plus the two pure-read proposal tools, all annotated read-only', async () => {
     const client = await connectedClient()
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual([...READ_ONLY_TOOL_NAMES].sort())
-    for (const tool of tools) {
+    const readOnly = tools.filter((t) => t.annotations?.readOnlyHint)
+    // compare_branches and list_proposals are pure reads, so they join
+    // the original five under readOnlyHint.
+    expect(readOnly.map((t) => t.name).sort()).toEqual(
+      [...READ_ONLY_TOOL_NAMES, 'reflow.compare_branches', 'reflow.list_proposals'].sort(),
+    )
+    for (const tool of readOnly) {
       expect(tool.annotations?.readOnlyHint).toBe(true)
     }
     await client.close()
@@ -193,11 +198,19 @@ describe('MCP server (in-memory transport)', () => {
     await client.close()
   })
 
-  it('has no write tools: no reorder, add, delete, or save tool exists', async () => {
+  it('has no DIRECT write tools: no reorder, add, delete, or save tool exists — only staged proposals', async () => {
     const client = await connectedClient()
     const { tools } = await client.listTools()
-    const names = tools.map((t) => t.name).join(' ')
-    expect(names).not.toMatch(/reorder|add_step|create|delete|save|update|write/i)
+    const names = tools.map((t) => t.name)
+    expect(names).not.toContain('reflow.reorder')
+    expect(names).not.toContain('reflow.add_step')
+    expect(names).not.toContain('reflow.save_map')
+    expect(names).not.toContain('reflow.delete_map')
+    expect(names).not.toContain('reflow.update_map')
+    expect(names).not.toContain('reflow.create_map')
+    // The write path is propose_* → approve_proposal, never a direct edit.
+    expect(names).toContain('reflow.propose_reorder')
+    expect(names).toContain('reflow.approve_proposal')
     await client.close()
   })
 })
