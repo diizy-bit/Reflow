@@ -1,0 +1,1 @@
+{"mcpServers":{"reflow":{"args":["packages/mcp/dist/server.js"],"command":"node","env":{}}}}

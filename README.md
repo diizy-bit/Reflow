@@ -49,12 +49,13 @@ with no Reflow-only lock-in.
 | **Today** | Paste the map + prompt into Claude (Pro / Code / Desktop). Skill: `src/ai/SKILL.md`. | Paste the map + prompt into ChatGPT. Custom GPT instructions: `src/ai/CHATGPT.md`. |
 | **In the app** | Chat panel → **Paste-in** tab: copy map + prompt, paste the reply back, Reflow validates the JSON, shows the diff, re-audits it. Same flow for ChatGPT. | Same Paste-in flow. |
 | **Local (no key)** | Chat panel → **Local** tab: a rule-based assistant that parses commands, applies them, and runs the same audit engine. Works offline. | Same Local tab. |
-| **Later** | **Connected mode via MCP** — Claude reads/writes maps directly. Contract: `src/ai/MCP.md`. Not live yet, and not faked. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
+| **Later** | **Connected mode via MCP — read-only, live locally (v0.4.0).** Run `npm run mcp`, connect it in Claude Desktop / Claude Code (see `src/ai/MCP.md` and `.mcp.json`). Tools: `list_maps`, `get_map`, `audit_map`, `explain_step`, `what_breaks_if` — all read-only, all running the same audit engine as the app. No write tools yet. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
 
 What changes when Connected lands: no more paste-in/paste-back — you ask
 Claude or ChatGPT to "audit my onboarding map" and it reads the live map,
 proposes the change, and Reflow shows the diff and the new audit for
-approval. Same JSON, same audit, still no new subscription.
+approval. Same JSON, same audit, still no new subscription. (Read-only
+MCP is already there for Claude — see above. Write-with-approval is next.)
 
 ## The audit — smart, not just structural
 
@@ -148,10 +149,15 @@ are both fully replaced.
 npm install
 npm run dev      # local dev server
 npm run build    # typecheck + production build
-npm test         # vitest — audit engine, chat parser, import, branches
+npm test         # vitest — audit engine, chat parser, import, branches, MCP tools
+npm run mcp      # build + start the read-only MCP server on stdio
+npm run mcp:build # bundle the MCP server to packages/mcp/dist/server.js
 ```
 
 Requires Node 20+. Deploys automatically from GitHub `main` to Vercel.
+The MCP server is local, not deployed — it runs on your machine next to
+Claude Desktop / Claude Code. See `src/ai/MCP.md` for the exact
+Claude Desktop config and the `.mcp.json` Claude Code setup.
 
 ## Project layout
 
@@ -167,6 +173,11 @@ src/
                SKILL.md (Claude), CHATGPT.md (Custom GPT + GPT Action),
                MCP.md (connected-mode contract), Claude audit prompt + SOP generator
   library/     localStorage library + autosave + share-link encode/decode
+  mcp/         Read-only MCP server (v0.4.0): list_maps, get_map,
+               audit_map, explain_step, what_breaks_if — stdio entry
+               (stdio.ts), SDK transport (server.ts), pure handlers
+               (tools.ts). No write tools. Built by scripts/build-mcp.mjs
+               to packages/mcp/dist/server.js (gitignored build artifact).
   components/  Canvas views (Timeline default, Flow / Lanes / List),
                step nodes, AI chat panel (Local / Paste-in / Connected),
                audit panel, step inspector, library / import / branch
@@ -176,6 +187,20 @@ src/
 
 ## Status
 
+0.4.0 — Read-only MCP server (Dec 8, 2026). `src/mcp/` exposes the
+sample maps and the audit engine to Claude Desktop / Claude Code over
+stdio, using the Claude subscription the user already pays for — no
+API key, no Reflow AI tier. Five tools, all read-only and annotated
+so (`list_maps`, `get_map`, `audit_map`, `explain_step`,
+`what_breaks_if` — the last simulates a move on a copy and reports
+the new audit; nothing is applied). `audit_map` reproduces the
+reference cases exactly: ungated "Pay the client 100,000" → 57/100,
+same step with a different-owner approval before it → 86/100.
+Run it with `npm run mcp`; connect it with `.mcp.json` (Claude Code)
+or the config in `src/ai/MCP.md` (Claude Desktop). Honest limit:
+only the three bundled sample maps — user maps live in the browser's
+localStorage, which a local server cannot read. No write tools yet;
+write-with-approval is the next piece. 86 tests.
 0.3.5 — Tour Step 3 desktop scroll fix (Dec 8, 2026). Step 3 used to scroll all the way to the bottom on desktop: its target was the tiny health badge in the header, and the scroll-offset helper had an inverted sign (a target above the viewport returned a large positive offset). Fixed the sign — a target above the viewport now scrolls UP, a target below it scrolls DOWN — clamped the final scroll position to the document, and retargeted Step 3 to the Live audit panel itself, which centres in the viewport on desktop and above the docked card on a folded Duo.
 0.3.4 — Tour Step 1 + true modal (Dec 8, 2026). Step 1 no longer targets the whole canvas: it spotlights the first step card (Step 2 moves to the second card), so on desktop the spotlight is small and START stays visible, and the camera scrolls with an explicit offset so on a narrow phone (iPhone Duo folded) the target lands centred ABOVE the docked card instead of under it — folded-out/wide behaviour unchanged. While the tour is open it is a true modal: the overlay blocks all clicks/drags, wheel/touch scrolling and scroll keys are blocked, Tab is trapped in the tour card, and header/main/footer are inert — only Next / Back / Skip / Done, Esc, and tour arrow keys work. Clicking the dim no longer closes the tour.
 0.3.3 — Tour camera fixed (Dec 8, 2026). The tour spotlight now
