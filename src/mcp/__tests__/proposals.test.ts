@@ -25,11 +25,13 @@ import {
   listProposals,
   proposeAddStep,
   proposeCreateBranch,
+  proposeCreateMap,
   proposeReorder,
   rejectProposal,
 } from '../proposals'
 import { createMcpServer, TOOL_NAMES } from '../server'
 import { auditMap } from '../tools'
+import { decodeDraftFromHash } from '../../library/draft'
 import type { Process } from '../../model/types'
 
 function payProcess(withGate: boolean): Process {
@@ -81,7 +83,7 @@ describe('propose_reorder', () => {
     const proposals = createMemoryProposalStore()
     const result = proposeReorder('pay-test', 'p-2', 0, store, proposals)
     expect(result.applied).toBe(false)
-    expect(result.before.health).toBe(86)
+    expect(result.before!.health).toBe(86)
     expect(result.after.health).toBe(32)
     expect(result.healthDelta).toBe(-54)
     expect(result.wouldBreak).toBe(true)
@@ -121,7 +123,7 @@ describe('propose_add_step', () => {
       proposals,
     )
     expect(result.applied).toBe(false)
-    expect(result.before.health).toBe(57)
+    expect(result.before!.health).toBe(57)
     // Errors (high-value money-out + money-out with no gate) are gone.
     // Health is 79, not the canonical 86: the pay step still lists
     // 'signed agreement' as its input, so the new gate's 'payment
@@ -151,7 +153,7 @@ describe('approve_proposal', () => {
     const staged = proposeReorder('pay-test', 'p-2', 0, store, proposals)
     const applied = approveProposal(staged.proposal.id, store, proposals)
     expect(applied.applied).toBe(true)
-    expect(applied.before.health).toBe(86)
+    expect(applied.before!.health).toBe(86)
     expect(applied.after.health).toBe(32)
     expect(applied.healthDelta).toBe(-54)
     // The stored map now has the payment first.
@@ -171,7 +173,7 @@ describe('approve_proposal', () => {
       proposals,
     )
     const applied = approveProposal(staged.proposal.id, store, proposals)
-    expect(applied.before.health).toBe(57)
+    expect(applied.before!.health).toBe(57)
     // 79, not 86 — see the propose_add_step test: the gate's output is
     // unused because the pay step still takes 'signed agreement'.
     expect(applied.after.health).toBe(79)
@@ -297,6 +299,115 @@ describe('propose_create_branch and compare_branches', () => {
   })
 })
 
+describe('propose_create_map — create a process from nothing', () => {
+  const draftSteps = [
+    { title: 'Agreement signed', owner: 'Sales', system: 'DocuSign', type: 'approval' as const, durationMinutes: 30, inputs: ['proposal'], outputs: ['signed agreement'] },
+    { title: 'Pay the client 100,000', owner: 'Finance', system: 'Bank', type: 'payment' as const, durationMinutes: 30, inputs: ['signed agreement'], outputs: ['payment sent'] },
+  ]
+
+  it('stages a draft from a description, audits it, and does NOT save anything', () => {
+    const store = createMemoryWritableStore([])
+    const proposals = createMemoryProposalStore()
+    const staged = proposeCreateMap(
+      { name: 'Vendor Payout', description: 'Paying a vendor after sign-off', steps: draftSteps, source: "user's description in chat" },
+      store,
+      proposals,
+    )
+    expect(staged.applied).toBe(false)
+    expect(staged.before).toBeNull()
+    expect(staged.proposal.resultMapId).toBe('vendor-payout')
+    expect(staged.proposal.description).toContain("user's description in chat")
+    // The audit runs on the draft: ungated $100,000 pay flags, it does
+    // NOT silently pass — 57/100 with 2 errors, same as the app.
+    expect(staged.after.health).toBe(57)
+    expect(staged.after.errors).toBe(2)
+    // Preview: the result carries a hash that decodes back to the
+    // draft — the user opens it in Reflow before approving.
+    expect(typeof staged.previewHash).toBe('string')
+    const previewed = decodeDraftFromHash(staged.previewHash!)
+    expect(previewed?.id).toBe('vendor-payout')
+    expect(previewed?.steps).toHaveLength(2)
+    // Nothing saved: the store still has no maps at all.
+    expect(store.list()).toHaveLength(0)
+    expect(() => store.get('vendor-payout')).toThrow('Unknown map')
+  })
+
+  it('a gated draft scores 86 — the audit rewards the approval step', () => {
+    const store = createMemoryWritableStore([])
+    const proposals = createMemoryProposalStore()
+    const staged = proposeCreateMap(
+      {
+        name: 'Vendor Payout',
+        steps: [
+          { title: 'Approve payment of $100,000', owner: 'Manager', system: 'Email', type: 'approval' as const, durationMinutes: 15, inputs: ['invoice'], outputs: ['payment approved'] },
+          { title: 'Pay the client 100,000', owner: 'Finance', system: 'Bank', type: 'payment' as const, durationMinutes: 30, inputs: ['payment approved'], outputs: ['payment sent'] },
+        ],
+      },
+      store,
+      proposals,
+    )
+    expect(staged.after.health).toBe(86)
+    expect(staged.after.errors).toBe(0)
+    expect(store.list()).toHaveLength(0)
+  })
+
+  it('approve saves the new map; reject drops the draft', () => {
+    const store = createMemoryWritableStore([])
+    const proposals = createMemoryProposalStore()
+    const staged = proposeCreateMap({ name: 'Vendor Payout', steps: draftSteps }, store, proposals)
+    const applied = approveProposal(staged.proposal.id, store, proposals)
+    expect(applied.applied).toBe(true)
+    expect(applied.before).toBeNull()
+    expect(applied.after.health).toBe(57)
+    const saved = store.get('vendor-payout')
+    expect(saved.name).toBe('Vendor Payout')
+    expect(saved.steps.map((s) => s.title)).toEqual(['Agreement signed', 'Pay the client 100,000'])
+
+    const staged2 = proposeCreateMap({ name: 'Refund Flow', steps: draftSteps }, store, proposals)
+    const rejected = rejectProposal(staged2.proposal.id, proposals)
+    expect(rejected.rejected).toBe(true)
+    expect(() => store.get('refund-flow')).toThrow('Unknown map')
+  })
+
+  it('approve writes the new map to maps/<id>.json on disk (file store)', () => {
+    const dir = tempDir()
+    try {
+      const store = createFileMapStore(dir)
+      const proposals = createFileProposalStore(dir)
+      const staged = proposeCreateMap(
+        { name: 'Vendor Payout', steps: draftSteps, source: 'SOP pasted by the user' },
+        store,
+        proposals,
+      )
+      const applied = approveProposal(staged.proposal.id, store, proposals)
+      expect(applied.savedTo).toBe(path.join(dir, 'vendor-payout.json'))
+      const onDisk = JSON.parse(readFileSync(path.join(dir, 'vendor-payout.json'), 'utf8')) as Process
+      expect(onDisk.name).toBe('Vendor Payout')
+      expect(onDisk.steps).toHaveLength(2)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('throws for an empty name, no steps, or an id that already exists', () => {
+    const store = createMemoryWritableStore([payProcess(true)])
+    const proposals = createMemoryProposalStore()
+    expect(() => proposeCreateMap({ name: '  ', steps: draftSteps }, store, proposals)).toThrow(
+      'non-empty name',
+    )
+    expect(() => proposeCreateMap({ name: 'New Map', steps: [] }, store, proposals)).toThrow(
+      'at least one step',
+    )
+    expect(() => proposeCreateMap({ name: 'Pay Test', steps: draftSteps }, store, proposals)).toThrow(
+      'already exists',
+    )
+    proposeCreateMap({ name: 'Vendor Payout', steps: draftSteps }, store, proposals)
+    expect(() => proposeCreateMap({ name: 'Vendor Payout', steps: draftSteps }, store, proposals)).toThrow(
+      'already pending',
+    )
+  })
+})
+
 describe('MCP server (in-memory transport) — proposal tools', () => {
   async function connectedClient() {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -312,11 +423,11 @@ describe('MCP server (in-memory transport) — proposal tools', () => {
     return JSON.parse(content[0].text) as Record<string, unknown>
   }
 
-  it('exposes all twelve tools: five read-only plus seven proposal/approval tools', async () => {
+  it('exposes all thirteen tools: five read-only plus eight proposal/approval tools', async () => {
     const client = await connectedClient()
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([...TOOL_NAMES].sort())
-    expect(tools).toHaveLength(12)
+    expect(tools).toHaveLength(13)
     const byName = new Map(tools.map((t) => [t.name, t]))
     // Read-only tools stay read-only — the original five plus the two
     // pure reads among the new tools (compare and list_proposals).
@@ -324,7 +435,7 @@ describe('MCP server (in-memory transport) — proposal tools', () => {
       expect(byName.get(name)?.annotations?.readOnlyHint).toBe(true)
     }
     // Proposal tools are NOT read-only (they stage state) but NOT destructive.
-    for (const name of ['reflow.propose_reorder', 'reflow.propose_add_step', 'reflow.propose_create_branch', 'reflow.reject_proposal']) {
+    for (const name of ['reflow.propose_reorder', 'reflow.propose_add_step', 'reflow.propose_create_branch', 'reflow.propose_create_map', 'reflow.reject_proposal']) {
       expect(byName.get(name)?.annotations?.readOnlyHint).toBe(false)
       expect(byName.get(name)?.annotations?.destructiveHint).toBe(false)
     }

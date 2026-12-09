@@ -14,10 +14,12 @@ import ChatPanel from './components/ChatPanel'
 import LibraryPanel from './components/LibraryPanel'
 import ImportPanel from './components/ImportPanel'
 import BranchPanel from './components/BranchPanel'
+import AuthPanel from './components/AuthPanel'
 import Logo from './brand/Logo'
 import type { Branch } from './model/branches'
 import { createBranch, promoteBranch } from './model/branches'
-import { decodeShareFromHash, loadWorkspace, saveWorkspace, type WorkspaceState } from './library/store'
+import { decodeShareFromHash, loadLibrary, loadWorkspace, saveLibrary, saveWorkspace, type WorkspaceState } from './library/store'
+import { decodeDraftFromHash, saveDraftToLibrary } from './library/draft'
 import type { ChatOutcome } from './ai/chat'
 
 function clone<T>(v: T): T {
@@ -27,11 +29,17 @@ function clone<T>(v: T): T {
 const BRANCHES_KEY = 'reflow.branches.v1'
 const TOUR_KEY = 'reflow.tour-seen-v1'
 
-function initialBranches(): Branch[] {
-  const shared = decodeShareFromHash(window.location.hash)
-  if (shared) {
-    return [{ id: 'main', name: 'Main', process: shared, createdAt: new Date().toISOString(), parentName: null }]
+/** The draft preview, if the URL carries one (#d=… from Claude).
+ *  A draft is NOT saved anywhere — it is only rendered. */
+function initialDraft(): Process | null {
+  try {
+    return decodeDraftFromHash(window.location.hash)
+  } catch {
+    return null
   }
+}
+
+function branchesFromStorage(): Branch[] {
   try {
     const saved = localStorage.getItem(BRANCHES_KEY)
     if (saved) {
@@ -44,6 +52,18 @@ function initialBranches(): Branch[] {
   const workspace: WorkspaceState | null = loadWorkspace()
   const base = workspace?.process ?? clone(SAMPLE_PROCESSES[0])
   return [{ id: 'main', name: 'Main', process: base, createdAt: new Date().toISOString(), parentName: null }]
+}
+
+function initialBranches(): Branch[] {
+  const draft = initialDraft()
+  if (draft) {
+    return [{ id: 'main', name: 'Main', process: draft, createdAt: new Date().toISOString(), parentName: null }]
+  }
+  const shared = decodeShareFromHash(window.location.hash)
+  if (shared) {
+    return [{ id: 'main', name: 'Main', process: shared, createdAt: new Date().toISOString(), parentName: null }]
+  }
+  return branchesFromStorage()
 }
 
 type RailTab = 'chat' | 'audit' | 'inspect' | 'export'
@@ -59,21 +79,25 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(() => initialBranches()[0].process.steps[0]?.id ?? null)
   const [undoStack, setUndoStack] = useState<Process[]>([])
   const [toast, setToast] = useState('')
-  const [modal, setModal] = useState<'library' | 'import' | 'branches' | null>(null)
+  const [modal, setModal] = useState<'library' | 'import' | 'branches' | 'account' | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [optimizeSummary, setOptimizeSummary] = useState<OptimizeResult | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
   const [tourStep, setTourStep] = useState(0)
+  // Draft preview mode (v0.6.0): a map Claude drafted, opened from a
+  // #d= link. It is rendered, not stored — autosave below skips it,
+  // and it only lands when the user hits Save draft.
+  const [isDraft, setIsDraft] = useState(() => initialDraft() !== null)
 
-  // First run only: open the guided tour. It is dismissible, and
-  // "Take the tour" in the Views menu replays it any time.
+  // First run only: open the guided tour — not over a draft preview.
   useEffect(() => {
+    if (isDraft) return
     try {
       if (!localStorage.getItem(TOUR_KEY)) setTourOpen(true)
     } catch {
       // Ignore.
     }
-  }, [])
+  }, [isDraft])
 
   // The tour highlights one element at a time — switch the rail so
   // the highlighted panel is the one on screen.
@@ -104,14 +128,45 @@ export default function App() {
   const selected = process.steps.find((s) => s.id === selectedId) ?? null
 
   // Autosave the whole workspace (branches included) — best effort.
+  // Skipped entirely in draft preview mode: a draft must not land in
+  // localStorage (or anywhere) until the user explicitly saves it.
   useEffect(() => {
+    if (isDraft) return
     try {
       localStorage.setItem(BRANCHES_KEY, JSON.stringify(branches))
     } catch {
       // Ignore.
     }
     saveWorkspace({ process, view, savedAt: new Date().toISOString() })
-  }, [branches, process, view])
+  }, [branches, process, view, isDraft])
+
+  /** Save the previewed draft into the local library (and, once the
+   *  user is signed in, they can import it to their cloud account
+   *  from the Account panel). Clears the draft link and leaves
+   *  preview mode. */
+  const saveDraft = () => {
+    saveLibrary(saveDraftToLibrary(loadLibrary(), process))
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    } catch {
+      // Ignore.
+    }
+    setIsDraft(false)
+    flash(`Saved "${process.name}" — health ${audit.health}/100`)
+  }
+
+  const discardDraft = () => {
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    } catch {
+      // Ignore.
+    }
+    setBranches(branchesFromStorage())
+    setCurrentBranchId('main')
+    setUndoStack([])
+    setIsDraft(false)
+    flash('Draft discarded — nothing was saved.')
+  }
 
   const flash = (msg: string) => {
     setToast(msg)
@@ -258,6 +313,9 @@ export default function App() {
           <button type="button" onClick={undo} disabled={undoStack.length === 0} className="min-h-11 rounded-none border-2 border-ink bg-paper px-3 py-2 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
+          <button type="button" onClick={() => setModal('account')} className="min-h-11 rounded-none border-2 border-ink bg-paper px-3 py-2 text-xs font-bold">
+            Account
+          </button>
           <div id="tour-views" className="relative">
             <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" className="min-h-11 rounded-none border-2 border-ink bg-ink px-3 py-2 text-xs font-bold text-paper">
               ☰ Views
@@ -282,6 +340,25 @@ export default function App() {
       {toast && <div className="fixed left-1/2 z-[60] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-none border-2 border-ink bg-ink px-4 py-2 text-center text-sm font-semibold text-paper shadow-lg [bottom:max(1rem,env(safe-area-inset-bottom,1rem))]">{toast}</div>}
 
       <main inert={tourOpen} className="mx-auto max-w-7xl px-4 py-5">
+        {isDraft && (
+          <div className="mb-4 rounded-none border-2 border-ink bg-signal p-3 shadow-[2px_2px_0_#000000]" role="status">
+            <p className="font-display text-base font-bold uppercase tracking-wide">
+              Draft preview — not saved yet · Health {audit.health}/100
+            </p>
+            <p className="mt-1 text-sm">
+              Claude drafted this map from your description. You can drag steps around and
+              check the audit — nothing is stored until you save it. Discard it and it&apos;s gone.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={saveDraft} className="min-h-11 rounded-none bg-ink px-4 py-2 text-sm font-bold text-paper shadow-[2px_2px_0_#000000]">
+                Save draft
+              </button>
+              <button type="button" onClick={discardDraft} className="min-h-11 rounded-none border-2 border-ink bg-paper px-4 py-2 text-sm font-bold">
+                Discard draft
+              </button>
+            </div>
+          </div>
+        )}
         {optimizeSummary && (
           <div className="mb-4 rounded-none border-2 border-ink bg-card p-3 shadow-[2px_2px_0_#000000]" role="status">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -383,7 +460,7 @@ export default function App() {
 
       <footer inert={tourOpen} className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft [padding-bottom:max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
-          <span>Reflow 0.3.5 · Autosaved in this browser</span>
+          <span>Reflow 0.6.0 · Autosaved in this browser · Sign in for cloud + Claude</span>
         </div>
       </footer>
 
@@ -391,6 +468,7 @@ export default function App() {
 
       {modal === 'library' && <LibraryPanel process={process} onLoad={loadProcess} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportPanel onLoad={loadProcess} onClose={() => setModal(null)} />}
+      {modal === 'account' && <AuthPanel process={process} onClose={() => setModal(null)} />}
       {modal === 'branches' && (
         <BranchPanel
           branches={branches}

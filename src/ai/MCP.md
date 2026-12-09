@@ -51,7 +51,7 @@ after one `npm run mcp:build`.) Restart Claude Desktop, then ask
 "list my Reflow maps" or "audit the client onboarding map".
 
 **Smoke test** — the server speaks plain JSON-RPC on stdio; `tools/list`
-returns the twelve tools below, `tools/call` on `reflow.audit_map` with
+returns the thirteen tools below, `tools/call` on `reflow.audit_map` with
 `{"mapId": "client-onboarding"}` returns health 100.
 
 ## The shared map store — how Claude sees your real maps
@@ -81,7 +81,7 @@ elsewhere. A file that isn't valid Reflow JSON is skipped on list
 (named on stderr) and throws a clear error on get — one bad file never
 breaks the server.
 
-## Tool surface (built, v0.5.0)
+## Tool surface (built, v0.6.0 — thirteen tools)
 
 ### Read-only (annotated `readOnlyHint: true`)
 
@@ -105,6 +105,7 @@ only to the proposals file (`maps/.proposals.json`), never to a map.
 | `reflow.propose_reorder` | `mapId`, `stepId`, `moveToIndex` | Proposal id, before/after audit, health change, what breaks |
 | `reflow.propose_add_step` | `mapId`, `step` (title, owner, system, type, duration, inputs, outputs), `position` | Proposal id, before/after audit, health change |
 | `reflow.propose_create_branch` | `mapId`, `branchName`, optional `moves` / `addSteps` | Proposal id for a what-if copy (new id `<map>--<branch>`), before/after audit |
+| `reflow.propose_create_map` | `name`, `description?`, `steps[]` (title, owner, system, type, duration, inputs, outputs), `source?` | Proposal id for a brand-new map drafted from a description/doc, plus the draft's audit (health, errors, warnings). **before is null — there is no before map.** Nothing is saved until approved. |
 | `reflow.reject_proposal` | `proposalId` | Confirmation; the map is untouched |
 
 ### Approval — the only tools that change a map
@@ -113,8 +114,56 @@ only to the proposals file (`maps/.proposals.json`), never to a map.
 |---|---|---|
 | `reflow.approve_proposal` | `proposalId` | **Applies** the staged change: re-runs the real audit, writes `maps/<id>.json`, reports before/after health. Annotated `destructiveHint: true`. |
 
-There is no `reorder`, `add_step`, `save_map`, `delete_map`, or
-`update_map` tool — a test asserts none exists.
+There is no `reorder`, `add_step`, `save_map`, `delete_map`,
+`update_map`, or `create_map` tool — a test asserts none exists.
+`reflow.propose_create_map` is the only way to create a map, and it
+only stages a draft.
+
+## Create a process from nothing (v0.6.0)
+
+Claude can draft a whole new map from a plain description, a pasted
+document, or a list of steps — not just edit maps that already exist.
+The flow is the same write-with-approval pattern, with one
+difference: there is no before map, so the proposal reports
+`before: null` and the draft's own health score.
+
+**Example prompt** (paste this to Claude, with your own process):
+
+```text
+Create a new Reflow map called "Vendor Payout" from this SOP:
+1. Sales signs the agreement in DocuSign (30 min, outputs signed agreement)
+2. Finance pays the client 100,000 by bank transfer (30 min, needs signed agreement)
+Draft the steps, audit the draft, and stage it as a proposal — don't save it yet.
+```
+
+Claude calls `reflow.propose_create_map` with the drafted steps
+(owners, inputs/outputs, durations where you gave them) and shows
+you the draft's audit. For the SOP above the draft scores **57/100
+with 2 errors** — the $100,000 payment has no approval gate — so
+Claude should flag that and offer to add an approval step before you
+approve. A gated draft (approval by Manager first) scores 86/100.
+
+**See the draft in Reflow before you save it.** The proposal also
+returns `previewHash`. Claude gives you the preview link:
+
+```text
+<app origin>/#d=<previewHash>
+```
+
+Opening it loads the draft into Reflow as a full timeline — cards,
+flow, arrows, audit score — with a **"Draft preview — not saved
+yet"** banner. You can drag steps around and check the audit; the
+draft is written NOWHERE (no localStorage, no library, no Supabase)
+until you hit **Save draft** in the app, or say "yes, apply it" in
+chat (`approve_proposal`). Hit **Discard draft**, or just close the
+tab, and it is gone. Say **"no"** in chat and `reject_proposal`
+drops the draft; nothing was ever saved.
+
+Rules for drafting: only use steps the user described — never invent
+owners, amounts, or steps. If the description is missing an owner or
+a duration, leave it blank / 30 minutes and say so. If the name
+collides with an existing map, the tool refuses and Claude must ask
+for a different name.
 
 ## The approval flow (exact)
 
@@ -135,7 +184,9 @@ There is no `reorder`, `add_step`, `save_map`, `delete_map`, or
    The server re-runs the real audit on the current map and the staged
    result, then writes `maps/<id>.json` and reports the before/after
    health. Approving a branch writes `maps/<new-id>.json`, and the
-   branch shows up in `list_maps`.
+   branch shows up in `list_maps`. Approving a create-map proposal
+   writes the new map the same way (before is null — there was no
+   before map).
 6. **You say no?** Claude calls `reflow.reject_proposal`. Nothing
    changes.
 
@@ -194,18 +245,26 @@ Approve it and the file is written at 79.
   server restart. That file is gitignored — it is working state, not
   content.
 
-## Limits of v0.5.0 (honest)
+## Limits of v0.6.0 (honest)
 
-- **The web app still can't read `maps/` directly.** It is a static
-  site; the bridge is Export/Import JSON (above). A live sync between
-  the app and the file store needs a backend, which Reflow doesn't
-  have — and isn't getting one just for this.
+- **Hosted accounts need Trey's Supabase project wired up.** The
+  code, the SQL migration (`supabase/migrations/001_accounts_maps.sql`),
+  the Account panel, and the hosted endpoint (`POST /api/mcp`) are
+  built and tested against a fake — but no Supabase project URL/keys
+  exist in this repo, so the live end-to-end path (sign in → import →
+  connect Claude to the hosted endpoint) has NOT been verified
+  against a real project yet. See `docs/hosted-accounts.md` for the
+  exact setup steps and what is still needed. Until then, the local
+  stdio server is the verified path.
 - **Approval happens in chat**, not in the app UI. There is no
   in-app proposals inbox yet; `list_proposals` is the inbox, via
   Claude.
-- **The server is local, not deployed.** Vercel hosts the web app;
-  the MCP server runs on your machine, on stdio, next to Claude
-  Desktop / Claude Code.
+- **Claude's web/desktop custom connector needs OAuth** for the
+  one-click Connect flow; the hosted endpoint today takes a Bearer
+  token, which Claude Code and Claude Desktop accept via config
+  (see `docs/hosted-accounts.md`). The full OAuth authorization
+  server for the Connectors Directory is the next piece, not this one
+  — the directory is NOT submitted yet, by design.
 
 ## What changes for the user when this lands
 

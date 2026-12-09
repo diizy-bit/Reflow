@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import path from 'node:path'
 import { runAudit, type AuditResult } from '../audit/engine'
 import { compareBranches, createBranch, type Branch, type BranchComparison } from '../model/branches'
+import { processToJson } from '../model/schema'
 import type { Process, ProcessStep, StepType } from '../model/types'
 import type { MapStore } from './tools'
 import type { WritableMapStore } from './fileStore'
@@ -34,13 +35,14 @@ export const PROPOSAL_TOOL_NAMES = [
   'reflow.propose_reorder',
   'reflow.propose_add_step',
   'reflow.propose_create_branch',
+  'reflow.propose_create_map',
   'reflow.compare_branches',
   'reflow.list_proposals',
   'reflow.approve_proposal',
   'reflow.reject_proposal',
 ] as const
 
-export type ProposalKind = 'reorder' | 'add_step' | 'create_branch'
+export type ProposalKind = 'reorder' | 'add_step' | 'create_branch' | 'create_map'
 export type ProposalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface Proposal {
@@ -187,10 +189,15 @@ export interface ProposalResult {
   proposal: Omit<Proposal, 'resultProcess'> & { resultStepTitles: string[] }
   resultProcess: Process
   applied: false
-  before: ReturnType<typeof auditSummary>
+  /** null for create_map: there is no before map — the draft IS the map. */
+  before: ReturnType<typeof auditSummary> | null
   after: ReturnType<typeof auditSummary>
   healthDelta: number
   wouldBreak: boolean
+  /** create_map only: base64url of the draft's portable JSON. The user
+   *  previews the draft in Reflow at `<app>/#d=<previewHash>` — full
+   *  timeline, cards, and audit — before anything is saved. */
+  previewHash?: string
 }
 
 function stageProposal(
@@ -199,9 +206,9 @@ function stageProposal(
     Proposal,
     'id' | 'status' | 'createdAt' | 'decidedAt' | 'beforeHealth' | 'afterHealth' | 'healthDelta' | 'beforeErrors' | 'afterErrors'
   >,
-  before: Process,
+  before: Process | null,
 ): ProposalResult {
-  const beforeAudit = runAudit(before)
+  const beforeAudit = before ? runAudit(before) : null
   const afterAudit = runAudit(fields.resultProcess)
   const proposal: Proposal = {
     ...fields,
@@ -209,10 +216,10 @@ function stageProposal(
     status: 'pending',
     createdAt: new Date().toISOString(),
     decidedAt: null,
-    beforeHealth: beforeAudit.health,
+    beforeHealth: beforeAudit ? beforeAudit.health : 0,
     afterHealth: afterAudit.health,
-    healthDelta: afterAudit.health - beforeAudit.health,
-    beforeErrors: beforeAudit.errors.length,
+    healthDelta: beforeAudit ? afterAudit.health - beforeAudit.health : afterAudit.health,
+    beforeErrors: beforeAudit ? beforeAudit.errors.length : 0,
     afterErrors: afterAudit.errors.length,
   }
   store.create(proposal)
@@ -220,10 +227,10 @@ function stageProposal(
     proposal: proposalSummary(proposal),
     resultProcess: clone(proposal.resultProcess),
     applied: false,
-    before: auditSummary(beforeAudit),
+    before: beforeAudit ? auditSummary(beforeAudit) : null,
     after: auditSummary(afterAudit),
     healthDelta: proposal.healthDelta,
-    wouldBreak: afterAudit.health < beforeAudit.health,
+    wouldBreak: beforeAudit ? afterAudit.health < beforeAudit.health : false,
   }
 }
 
@@ -429,6 +436,92 @@ export function proposeCreateBranch(
   )
 }
 
+export interface CreateMapInput {
+  /** Clear name for the new map, e.g. "Vendor onboarding". Becomes its id (slugified). */
+  name: string
+  description?: string
+  /** The full draft, in order. Claude drafts these from the user's plain
+   *  description, doc, or pasted list of steps — owners, inputs/outputs,
+   *  and durations where the user gave them. */
+  steps: NewStepInput[]
+  /** Where the draft came from, e.g. "SOP pasted by the user" or
+   *  "user's description in chat". Recorded on the proposal only. */
+  source?: string
+}
+
+/**
+ * Stage a brand-new map, created from nothing — no parent map, no
+ * existing file. Claude drafts the full portable-JSON process from
+ * the user's description / doc / step list, the real audit runs on
+ * the draft, and the draft is staged as a proposal. NOTHING is saved
+ * until approve_proposal, after the user approves in chat: approving
+ * writes the new map (owned by that user in the hosted store, or
+ * maps/<id>.json in the shared file store). Rejecting drops the draft.
+ *
+ * There is no before map, so the result reports before: null and
+ * healthDelta = the draft's health. A draft with an ungated
+ * "Pay the client 100,000" scores 57/100 with 2 errors — the audit
+ * does not silently pass a bad draft.
+ */
+export function proposeCreateMap(
+  input: CreateMapInput,
+  store: MapStore,
+  proposals: ProposalStore,
+): ProposalResult {
+  if (!input.name || !input.name.trim()) {
+    throw new Error('A new map needs a non-empty name.')
+  }
+  if (!Array.isArray(input.steps) || input.steps.length === 0) {
+    throw new Error('A new map needs at least one step — draft the steps from the user\'s description or document first.')
+  }
+  const resultMapId = slugify(input.name.trim())
+  if (!resultMapId) {
+    throw new Error(`Could not make a map id from name "${input.name}" — use letters or numbers.`)
+  }
+  // Refuse to stage a map whose id already exists — approval would
+  // otherwise overwrite a map. Same guard as create_branch, plus the
+  // pending-proposal check (the store cannot see a staged draft yet).
+  try {
+    store.get(resultMapId)
+    throw new Error(
+      `A map with id "${resultMapId}" already exists. Pick a different name for the new map.`,
+    )
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('A map with id')) throw err
+    // Unknown map = free id, as expected.
+  }
+  if (proposals.list('pending').some((p) => p.resultMapId === resultMapId)) {
+    throw new Error(
+      `A create-map proposal for "${resultMapId}" is already pending. Approve or reject it first, or pick a different name.`,
+    )
+  }
+  const resultProcess: Process = {
+    id: resultMapId,
+    name: input.name.trim(),
+    description: input.description ?? '',
+    steps: input.steps.map((s) => buildStep(s)),
+  }
+  const staged = stageProposal(
+    proposals,
+    {
+      kind: 'create_map',
+      mapId: resultMapId,
+      resultMapId,
+      description:
+        `Create new map "${input.name.trim()}" from scratch (${resultProcess.steps.length} steps)` +
+        (input.source ? ` — built from: ${input.source}` : ''),
+      baseFingerprint: '',
+      resultProcess,
+    },
+    null,
+  )
+  // Preview link payload: the draft's portable JSON as base64url, so
+  // the user can see it visualized in Reflow (`<app>/#d=<hash>`)
+  // before approving. Same encoding as src/library/draft.ts.
+  staged.previewHash = Buffer.from(processToJson(resultProcess), 'utf8').toString('base64url')
+  return staged
+}
+
 /** Compare two maps, or a map against a pending branch proposal. */
 export function compareBranchesTool(
   mapIdA: string,
@@ -490,7 +583,8 @@ export interface ApplyResult {
   mapId: string
   resultMapId: string
   savedTo: string
-  before: ReturnType<typeof auditSummary>
+  /** null for create_map: there was no before map. */
+  before: ReturnType<typeof auditSummary> | null
   after: ReturnType<typeof auditSummary>
   healthDelta: number
   wouldBreak: boolean
@@ -513,16 +607,19 @@ export function approveProposal(
       `Proposal "${proposalId}" is already ${proposal.status} (decided ${proposal.decidedAt ?? 'unknown'}). Only pending proposals can be approved.`,
     )
   }
-  if (proposal.kind === 'create_branch') {
+  if (proposal.kind === 'create_branch' || proposal.kind === 'create_map') {
     try {
       store.get(proposal.resultMapId)
       throw new Error(
-        `Cannot approve: a map with id "${proposal.resultMapId}" already exists. Reject this proposal and re-propose with a different branch name.`,
+        `Cannot approve: a map with id "${proposal.resultMapId}" already exists. Reject this proposal and re-propose with a different ${proposal.kind === 'create_map' ? 'name' : 'branch name'}.`,
       )
     } catch (err) {
       if (err instanceof Error && err.message.startsWith('Cannot approve')) throw err
     }
-    const before = runAudit(store.get(proposal.mapId))
+    // create_branch has a parent map to audit as "before"; create_map
+    // has no before map — the draft IS the map.
+    const before =
+      proposal.kind === 'create_branch' ? auditSummary(runAudit(store.get(proposal.mapId))) : null
     const after = runAudit(proposal.resultProcess)
     const savedTo = store.save(proposal.resultProcess)
     proposal.status = 'approved'
@@ -535,10 +632,10 @@ export function approveProposal(
       mapId: proposal.mapId,
       resultMapId: proposal.resultMapId,
       savedTo,
-      before: auditSummary(before),
+      before,
       after: auditSummary(after),
-      healthDelta: after.health - before.health,
-      wouldBreak: after.health < before.health,
+      healthDelta: before ? after.health - before.health : after.health,
+      wouldBreak: before ? after.health < before.health : false,
     }
   }
   // reorder / add_step: the target map must still be exactly what the

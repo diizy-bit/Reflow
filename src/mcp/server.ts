@@ -21,6 +21,9 @@
  *     reflow.propose_reorder       — stage moving a step
  *     reflow.propose_add_step      — stage adding a step
  *     reflow.propose_create_branch — stage a what-if branch copy
+ *     reflow.propose_create_map    — stage a brand-new map, drafted
+ *                                     from a description / doc (no
+ *                                     parent map; before: null)
  *     reflow.compare_branches      — compare two maps, or a map vs a
  *                                     staged branch proposal
  *     reflow.list_proposals        — staged proposals and their status
@@ -45,6 +48,7 @@ import {
   listProposals,
   proposeAddStep,
   proposeCreateBranch,
+  proposeCreateMap,
   proposeReorder,
   rejectProposal,
   type ProposalStatus,
@@ -62,7 +66,7 @@ import {
 } from './tools'
 
 export const MCP_SERVER_NAME = 'reflow'
-export const MCP_SERVER_VERSION = '0.5.0'
+export const MCP_SERVER_VERSION = '0.6.0'
 
 export const TOOL_NAMES = [...READ_ONLY_TOOL_NAMES, ...PROPOSAL_TOOL_NAMES] as const
 
@@ -282,6 +286,36 @@ export function createMcpServer(
     ({ mapId, branchName, moves, addSteps }) =>
       textResult(
         proposeCreateBranch(mapId, branchName, moves ?? [], addSteps ?? [], effectiveStore, proposals),
+      ),
+  )
+
+  server.registerTool(
+    'reflow.propose_create_map',
+    {
+      title: 'Propose a brand-new map',
+      description:
+        'STAGE a brand-new process map, created from nothing — it does NOT save anything. Draft the full map from the user\'s plain description, document, or pasted list of steps: a clear name, and every step in order with owner, system, type, duration, inputs, and outputs where the user gave them. Returns the proposal id plus the real audit of the draft (health, errors, warnings) — there is no before map, so before is null. It also returns previewHash: give the user the preview link <app origin> + "/#d=" + previewHash so they can see the draft as a full timeline in Reflow — cards, flow, arrows, and audit score — BEFORE approving. Only reflow.approve_proposal, called after the user explicitly approves, saves it as a new map owned by that user. If the draft has an ungated high-value payment it will score low and flag it — check the audit before asking the user to approve.',
+      inputSchema: {
+        name: z.string().describe('Clear name for the new map, e.g. "Vendor onboarding". Becomes the map id (slugified).'),
+        description: z.string().optional().describe('One-line description of the process.'),
+        steps: z
+          .array(z.object(stepInputSchema))
+          .min(1)
+          .describe('The full draft, in order. Draft these from the user\'s description, document, or pasted steps — do not invent steps the user did not describe.'),
+        source: z
+          .string()
+          .optional()
+          .describe('Where the draft came from, e.g. "SOP pasted by the user" or "user\'s description in chat". Recorded on the proposal only.'),
+      },
+      annotations: proposes,
+    },
+    ({ name, description, steps, source }) =>
+      textResult(
+        proposeCreateMap(
+          { name, description, steps, source },
+          effectiveStore,
+          proposals,
+        ),
       ),
   )
 

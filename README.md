@@ -49,7 +49,7 @@ with no Reflow-only lock-in.
 | **Today** | Paste the map + prompt into Claude (Pro / Code / Desktop). Skill: `src/ai/SKILL.md`. | Paste the map + prompt into ChatGPT. Custom GPT instructions: `src/ai/CHATGPT.md`. |
 | **In the app** | Chat panel → **Paste-in** tab: copy map + prompt, paste the reply back, Reflow validates the JSON, shows the diff, re-audits it. Same flow for ChatGPT. | Same Paste-in flow. |
 | **Local (no key)** | Chat panel → **Local** tab: a rule-based assistant that parses commands, applies them, and runs the same audit engine. Works offline. | Same Local tab. |
-| **Later** | **Connected mode via MCP — write-with-approval, live locally (v0.5.0).** Run `npm run mcp`, connect it in Claude Desktop / Claude Code (see `src/ai/MCP.md` and `.mcp.json`). Tools: `list_maps`, `get_map`, `audit_map`, `explain_step`, `what_breaks_if`, `compare_branches`, `list_proposals` (read-only) + `propose_reorder`, `propose_add_step`, `propose_create_branch` (stage only) + `approve_proposal` / `reject_proposal` (apply only after you approve in chat). Real maps live in `maps/*.json`, shared with the app via Export/Import JSON. No direct mutation tools. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
+| **Later** | **Connected mode via MCP — write-with-approval, live locally (v0.5.0) and hosted (v0.6.0).** Local: run `npm run mcp`, connect it in Claude Desktop / Claude Code (see `src/ai/MCP.md` and `.mcp.json`). Hosted: `POST /api/mcp` with your Reflow token (see `docs/hosted-accounts.md`). Tools: `list_maps`, `get_map`, `audit_map`, `explain_step`, `what_breaks_if`, `compare_branches`, `list_proposals` (read-only) + `propose_reorder`, `propose_add_step`, `propose_create_branch`, `propose_create_map` (stage only — create-map drafts preview in Reflow at `#d=<previewHash>` before anything saves) + `approve_proposal` / `reject_proposal` (apply only after you approve in chat). Real maps live in `maps/*.json`, shared with the app via Export/Import JSON. No direct mutation tools. | **Connected mode via GPT Action** — ChatGPT calls Reflow directly. Action surface: `src/ai/CHATGPT.md`. Not live yet, and not faked. |
 
 What changes when Connected lands: no more paste-in/paste-back — you ask
 Claude or ChatGPT to "audit my onboarding map" and it reads the live map,
@@ -195,6 +195,23 @@ src/
 
 ## Status
 
+0.6.0 — Hosted multi-user accounts + hosted remote MCP + create-from-nothing with draft preview (Dec 9, 2026).
+Supabase Auth (email + Google) with per-user private maps enforced by
+Row Level Security (`supabase/migrations/001_accounts_maps.sql`);
+local-first is unchanged — maps stay in the browser until you sign in
+and explicitly import them. Hosted MCP at `POST /api/mcp`
+(Streamable HTTP, Bearer token verified on every call; no token →
+401, another user's token → their private maps are invisible).
+Thirteen tools: the twelve from v0.5.0 plus `propose_create_map`,
+which drafts a whole new map from a description/doc and stages it —
+nothing saves until you approve. Every create-map proposal carries a
+`previewHash`: open `<app>/#d=<previewHash>` and the draft renders
+as a full timeline in Reflow under a "Draft preview — not saved yet"
+banner (autosave skipped); Save draft stores it, Discard drops it.
+Setup and custom-connector steps: `docs/hosted-accounts.md`. The
+live end-to-end path still needs Trey's Supabase project wired up
+(URL + anon key in Vercel, migration run) — until then the local
+stdio server is the verified path. 142 tests.
 0.5.0 — Write-with-approval MCP + shared map store (Dec 9, 2026).
 `src/mcp/` now exposes your real maps: one portable-JSON file per map
 in `maps/*.json`, read on every tool call, plus the three bundled
