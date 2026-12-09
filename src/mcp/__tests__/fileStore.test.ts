@@ -30,11 +30,12 @@ function payProcess(): Process {
 }
 
 describe('createFileMapStore', () => {
-  it('lists the three samples when the directory is empty', () => {
+  it('lists the four samples when the directory is empty', () => {
     const dir = tempDir()
     try {
       const store = createFileMapStore(dir)
       expect(store.list().map((m) => m.id)).toEqual([
+        'ai-consulting-engagement',
         'client-onboarding',
         'order-fulfillment',
         'content-approval',

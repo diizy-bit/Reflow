@@ -19,8 +19,7 @@ interface Props {
 }
 
 const SUGGESTIONS = [
-  'Move Collect payment before Provision account',
-  'Add an approval step before Pay the client 100,000',
+  'Move Pay subcontractor $100,000 before Approve payment of $100,000',
   'What breaks if I delete step 3?',
   'Who owns step 2?',
   'How healthy is this process?',
@@ -180,8 +179,13 @@ export default function ChatPanel({ process, onChatApplied, onLoadProcess }: Pro
 
       {mode === 'connected' && (
         <div className="mt-3 rounded-none border border-dashed border-line bg-paper p-3 text-sm leading-relaxed">
-          <p className="font-bold">Connected mode</p>
-          <p className="mt-1 text-xs text-ink-soft">Claude and ChatGPT read and write maps directly. Not live yet.</p>
+          <p className="font-bold">Connected mode — live</p>
+          <p className="mt-1 text-xs text-ink-soft">
+            Claude reads and proposes changes to your maps through the Reflow MCP connector —
+            sign in from Account, connect Reflow in Claude, and it can list, audit and propose
+            changes. Nothing is applied until you approve it. The local version runs with
+            <span className="font-mono"> npm run mcp</span>; see src/ai/MCP.md for setup.
+          </p>
         </div>
       )}
     </section>

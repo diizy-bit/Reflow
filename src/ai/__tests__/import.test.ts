@@ -20,6 +20,15 @@ describe('parseDoc', () => {
     expect(steps[0].type).toBe('payment')
     expect(steps[1].type).toBe('approval')
   })
+  it('guesses consulting owners and systems', () => {
+    const { steps } = parseDoc(
+      '1. Build the AI solution (Engineering)\n2. Approve payment of $100,000 (Finance Director)\n3. Review with client in Notion',
+    )
+    expect(steps[0].owner).toBe('Engineering')
+    expect(steps[1].owner).toBe('Finance Director')
+    expect(steps[1].type).toBe('approval')
+    expect(steps[2].system).toBe('Notion')
+  })
   it('guesses durations from the text', () => {
     const { steps } = parseDoc('Review the draft, 2 hours\nQuick call, 15 min')
     expect(steps[0].durationMinutes).toBe(120)

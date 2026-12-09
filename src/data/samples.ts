@@ -1,8 +1,33 @@
 import type { Process } from '../model/types'
 
-/** The 3 sample processes from the prototype. All are clean (health 100)
- *  by design, so any flag you see after editing is caused by your edit. */
+/** Sample processes.
+ *
+ * The first map is the demo map (v0.6.1): "AI Consulting Engagement".
+ * Tailored to the friend's world — he runs AI consulting. Discovery →
+ * proposal & SOW → client signs → approval → pay a subcontractor
+ * $100,000 → build → review → deploy & handover → collect final
+ * payment. The audit is alive from the start (93/100: one warning,
+ * verify a high-value payment before release), dragging the payment
+ * before its approval drops it to 39/100, and Optimize puts it back
+ * to 93. The other three are clean (health 100) by design, so any
+ * flag you see after editing one of those is caused by your edit. */
 export const SAMPLE_PROCESSES: Process[] = [
+  {
+    id: 'ai-consulting-engagement',
+    name: 'AI Consulting Engagement',
+    description: 'From discovery call to deployed AI solution — with a $100,000 subcontractor payment gated by approval. Drag the payment before its approval and watch the audit catch it.',
+    steps: [
+      { id: 'ac-1', title: 'Discovery call', owner: 'Sales', system: 'Phone', type: 'task', durationMinutes: 60, inputs: ['client enquiry'], outputs: ['discovery notes'] },
+      { id: 'ac-2', title: 'Send proposal & SOW — $100,000', owner: 'Sales', system: 'Email', type: 'task', durationMinutes: 120, inputs: ['discovery notes'], outputs: ['proposal sent'] },
+      { id: 'ac-3', title: 'Client signs SOW', owner: 'Sales', system: 'DocuSign', type: 'approval', durationMinutes: 30, inputs: ['proposal sent'], outputs: ['signed SOW'] },
+      { id: 'ac-4', title: 'Approve payment of $100,000', owner: 'Finance Director', system: 'Email', type: 'approval', durationMinutes: 15, inputs: ['signed SOW'], outputs: ['payment approved'] },
+      { id: 'ac-5', title: 'Pay subcontractor $100,000', owner: 'Finance', system: 'Bank', type: 'payment', durationMinutes: 15, inputs: ['payment approved'], outputs: ['payment sent'] },
+      { id: 'ac-6', title: 'Build the AI solution', owner: 'Engineering', system: 'Internal tool', type: 'task', durationMinutes: 180, inputs: ['signed SOW', 'payment sent'], outputs: ['solution built'] },
+      { id: 'ac-7', title: 'Review with client', owner: 'Engineering', system: 'Docs', type: 'task', durationMinutes: 60, inputs: ['solution built'], outputs: ['review notes'] },
+      { id: 'ac-8', title: 'Deploy & handover', owner: 'Engineering', system: 'Internal tool', type: 'task', durationMinutes: 30, inputs: ['review notes'], outputs: ['solution live'] },
+      { id: 'ac-9', title: 'Collect final payment', owner: 'Finance', system: 'Stripe', type: 'payment', durationMinutes: 15, inputs: ['solution live'], outputs: ['payment received'] },
+    ],
+  },
   {
     id: 'client-onboarding',
     name: 'Client Onboarding',

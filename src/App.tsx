@@ -313,6 +313,9 @@ export default function App() {
           <button type="button" onClick={undo} disabled={undoStack.length === 0} className="min-h-11 rounded-none border-2 border-ink bg-paper px-3 py-2 text-xs font-bold disabled:opacity-40">
             ↩ Undo {undoStack.length > 0 ? `(${undoStack.length})` : ''}
           </button>
+          <button type="button" onClick={() => setModal('import')} className="min-h-11 rounded-none border-2 border-ink bg-signal px-3 py-2 text-xs font-bold text-ink shadow-[2px_2px_0_#000000]">
+            Import
+          </button>
           <button type="button" onClick={() => setModal('account')} className="min-h-11 rounded-none border-2 border-ink bg-paper px-3 py-2 text-xs font-bold">
             Account
           </button>
@@ -397,6 +400,13 @@ export default function App() {
               </p>
             </div>
             <p className="mb-3 text-xs text-ink-soft">{process.description}</p>
+            <p className="mb-3 text-xs text-ink-soft">
+              Got your own process?{' '}
+              <button type="button" onClick={() => setModal('import')} className="rounded-none bg-signal px-2 py-1 text-xs font-bold text-ink underline decoration-ink underline-offset-2">
+                Import it — paste steps or a JSON file
+              </button>{' '}
+              You preview it first — nothing loads until you say so.
+            </p>
 
             {process.steps.length === 0 ? (
               <div className="rounded-none border-2 border-dashed border-line bg-paper-deep p-6">
@@ -460,7 +470,7 @@ export default function App() {
 
       <footer inert={tourOpen} className="border-t-2 border-ink bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] text-ink-soft [padding-bottom:max(0.75rem,env(safe-area-inset-bottom,0.75rem))]">
-          <span>Reflow 0.6.0 · Autosaved in this browser · Sign in for cloud + Claude</span>
+          <span>Reflow 0.6.1 · Autosaved in this browser · Sign in for cloud + Claude</span>
         </div>
       </footer>
 

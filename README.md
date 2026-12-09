@@ -11,8 +11,8 @@ Live: https://reflow-treys-projects-ed9dea7a.vercel.app (public link, no login)
 
 ## The core loop
 
-1. **Start guided, never blank** — pick a template (Client Onboarding,
-   Order Fulfillment, Content Approval), paste in an SOP, or paste steps
+1. **Start guided, never blank** — pick a template (AI Consulting Engagement,
+   Client Onboarding, Order Fulfillment, Content Approval), paste in an SOP, or paste steps
    one-per-line. Reflow lays the flow out for you.
 2. **See it your way** — Flow (connected nodes on a spine, with start/end
    and + between steps), Lanes (swimlanes by owner — drag a step to another
@@ -190,11 +190,12 @@ src/
                step nodes, AI chat panel (Local / Paste-in / Connected),
                audit panel, step inspector, library / import / branch
                panels, export, tests
-  data/        Sample processes: Client Onboarding, Order Fulfillment, Content Approval
+  data/        Sample processes: AI Consulting Engagement, Client Onboarding, Order Fulfillment, Content Approval
 ```
 
 ## Status
 
+0.6.1 — Demo polish (Dec 9, 2026): AI Consulting Engagement is the first map a visitor sees (93 → 39 on a bad drag, Optimize back to 93); Import is front-and-centre with a sample, JSON paste, and .txt/.md files; Connected chat tab and Export now say MCP is live; Account no longer shows setup instructions to visitors.
 0.6.0 — Hosted multi-user accounts + hosted remote MCP + create-from-nothing with draft preview (Dec 9, 2026).
 Supabase Auth (email + Google) with per-user private maps enforced by
 Row Level Security (`supabase/migrations/001_accounts_maps.sql`);
@@ -214,7 +215,7 @@ live end-to-end path still needs Trey's Supabase project wired up
 stdio server is the verified path. 142 tests.
 0.5.0 — Write-with-approval MCP + shared map store (Dec 9, 2026).
 `src/mcp/` now exposes your real maps: one portable-JSON file per map
-in `maps/*.json`, read on every tool call, plus the three bundled
+in `maps/*.json`, read on every tool call, plus the four bundled
 samples (a file with a sample's id wins). Twelve tools over stdio: the
 five original read-only tools, `compare_branches` and `list_proposals`
 (read-only), `propose_reorder` / `propose_add_step` /
@@ -240,7 +241,7 @@ reference cases exactly: ungated "Pay the client 100,000" → 57/100,
 same step with a different-owner approval before it → 86/100.
 Run it with `npm run mcp`; connect it with `.mcp.json` (Claude Code)
 or the config in `src/ai/MCP.md` (Claude Desktop). Honest limit:
-only the three bundled sample maps — user maps live in the browser's
+only the four bundled sample maps — user maps live in the browser's
 localStorage, which a local server cannot read. No write tools yet;
 write-with-approval is the next piece. 86 tests.
 0.3.5 — Tour Step 3 desktop scroll fix (Dec 8, 2026). Step 3 used to scroll all the way to the bottom on desktop: its target was the tiny health badge in the header, and the scroll-offset helper had an inverted sign (a target above the viewport returned a large positive offset). Fixed the sign — a target above the viewport now scrolls UP, a target below it scrolls DOWN — clamped the final scroll position to the document, and retargeted Step 3 to the Live audit panel itself, which centres in the viewport on desktop and above the docked card on a folded Duo.

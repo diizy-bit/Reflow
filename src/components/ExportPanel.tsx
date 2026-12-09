@@ -22,7 +22,7 @@ export default function ExportPanel({ process }: { process: Process }) {
     <section className="rounded-none border-2 border-ink bg-card p-4 shadow-[2px_2px_0_#000000]">
       <h2 className="font-display text-base font-bold uppercase tracking-wide">Export — take it to an AI</h2>
       <p className="mt-0.5 text-xs text-ink-soft">Same portable JSON for Claude, ChatGPT and Reflow. No lock-in.</p>
-      <p className="mt-0.5 text-xs text-ink-soft">To let Claude see this map in connected mode, download the JSON and save it into the repo&apos;s <span className="font-mono">maps/</span> folder — see <span className="font-mono">maps/README.md</span>.</p>
+      <p className="mt-0.5 text-xs text-ink-soft">To let Claude see this map in connected mode, sign in from Account and connect Reflow in Claude — it proposes changes and you approve them.</p>
       <div className="mt-2 flex gap-1">
         {(['claude', 'json', 'sop'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-none px-3 py-1 text-xs font-semibold ${tab === t ? 'bg-ink text-paper' : 'bg-paper text-ink-soft ring-1 ring-line'}`}>

@@ -58,16 +58,18 @@ function payProcess(withGate: boolean): Process {
 }
 
 describe('list_maps', () => {
-  it('lists the three sample maps with health scores', () => {
+  it('lists the four sample maps with health scores', () => {
     const { maps } = listMaps()
     expect(maps.map((m) => m.id)).toEqual([
+      'ai-consulting-engagement',
       'client-onboarding',
       'order-fulfillment',
       'content-approval',
     ])
-    // All three samples are clean by design.
-    for (const map of maps) expect(map.health).toBe(100)
-    expect(maps[0].stepCount).toBe(7)
+    // The demo map is 93 by design (one high-value-verify warning);
+    // the other three samples are clean.
+    expect(maps.map((m) => m.health)).toEqual([93, 100, 100, 100])
+    expect(maps[0].stepCount).toBe(9)
   })
 })
 

@@ -54092,6 +54092,22 @@ var StreamableHTTPServerTransport = class {
 // src/data/samples.ts
 var SAMPLE_PROCESSES = [
   {
+    id: "ai-consulting-engagement",
+    name: "AI Consulting Engagement",
+    description: "From discovery call to deployed AI solution \u2014 with a $100,000 subcontractor payment gated by approval. Drag the payment before its approval and watch the audit catch it.",
+    steps: [
+      { id: "ac-1", title: "Discovery call", owner: "Sales", system: "Phone", type: "task", durationMinutes: 60, inputs: ["client enquiry"], outputs: ["discovery notes"] },
+      { id: "ac-2", title: "Send proposal & SOW \u2014 $100,000", owner: "Sales", system: "Email", type: "task", durationMinutes: 120, inputs: ["discovery notes"], outputs: ["proposal sent"] },
+      { id: "ac-3", title: "Client signs SOW", owner: "Sales", system: "DocuSign", type: "approval", durationMinutes: 30, inputs: ["proposal sent"], outputs: ["signed SOW"] },
+      { id: "ac-4", title: "Approve payment of $100,000", owner: "Finance Director", system: "Email", type: "approval", durationMinutes: 15, inputs: ["signed SOW"], outputs: ["payment approved"] },
+      { id: "ac-5", title: "Pay subcontractor $100,000", owner: "Finance", system: "Bank", type: "payment", durationMinutes: 15, inputs: ["payment approved"], outputs: ["payment sent"] },
+      { id: "ac-6", title: "Build the AI solution", owner: "Engineering", system: "Internal tool", type: "task", durationMinutes: 180, inputs: ["signed SOW", "payment sent"], outputs: ["solution built"] },
+      { id: "ac-7", title: "Review with client", owner: "Engineering", system: "Docs", type: "task", durationMinutes: 60, inputs: ["solution built"], outputs: ["review notes"] },
+      { id: "ac-8", title: "Deploy & handover", owner: "Engineering", system: "Internal tool", type: "task", durationMinutes: 30, inputs: ["review notes"], outputs: ["solution live"] },
+      { id: "ac-9", title: "Collect final payment", owner: "Finance", system: "Stripe", type: "payment", durationMinutes: 15, inputs: ["solution live"], outputs: ["payment received"] }
+    ]
+  },
+  {
     id: "client-onboarding",
     name: "Client Onboarding",
     description: "From first enquiry to a checked-in, paying client.",

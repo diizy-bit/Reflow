@@ -12,14 +12,18 @@ import type { Process, ProcessStep, StepType } from '../model/types'
 
 const OWNER_KEYWORDS: Record<string, string[]> = {
   Sales: ['sales'],
+  // Finance Director first: "Finance Director" must win over "Finance".
+  'Finance Director': ['finance director', 'cfo'],
   Finance: ['finance', 'accounts', 'billing'],
-  Ops: ['ops', 'operations'],
   Legal: ['legal', 'compliance'],
   Warehouse: ['warehouse', 'fulfilment', 'fulfillment'],
   Content: ['content', 'marketing'],
   Editor: ['editor', 'editorial'],
   Manager: ['manager', 'management'],
   Support: ['support', 'success', 'customer service'],
+  Engineering: ['engineering', 'engineer', 'developer', 'dev team'],
+  Consultant: ['consultant', 'consulting'],
+  Client: ['client'],
 }
 
 const SYSTEM_KEYWORDS: Record<string, string[]> = {
@@ -33,6 +37,10 @@ const SYSTEM_KEYWORDS: Record<string, string[]> = {
   Docs: ['docs', 'google doc'],
   Bank: ['bank', 'wire'],
   Courier: ['courier', 'ups', 'fedex', 'dhl'],
+  GitHub: ['github'],
+  Notion: ['notion'],
+  Figma: ['figma'],
+  Linear: ['linear'],
 }
 
 function guessOwner(text: string): string {

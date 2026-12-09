@@ -65,12 +65,8 @@ export default function AuthPanel({ process, onClose }: Props) {
             <button type="button" onClick={onClose} aria-label="Close account" className="rounded-none border border-line px-2 py-1 text-sm">✕</button>
           </div>
           <p className="mt-3 text-sm">
-            Accounts aren&apos;t set up yet. Your maps still work exactly as before — they stay
+            Accounts aren&apos;t available yet. Your maps still work exactly as before — they stay
             in this browser until you choose otherwise.
-          </p>
-          <p className="mt-2 font-mono text-xs text-ink-soft">
-            Setup: run supabase/migrations/001_accounts_maps.sql in Supabase, then set
-            VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel. See docs/hosted-accounts.md.
           </p>
         </div>
       </div>

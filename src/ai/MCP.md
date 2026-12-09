@@ -59,7 +59,7 @@ returns the thirteen tools below, `tools/call` on `reflow.audit_map` with
 Maps live as files in `maps/` at the repo root — one portable-JSON file
 per map (`maps/<id>.json`, schema `reflow-process/1`). The server reads
 that directory on every tool call, so a file dropped in is visible to
-the next call with no restart. The three bundled samples are always
+the next call with no restart. The four bundled samples are always
 listed too; a file with a sample's id wins, which is how an approved
 change to a sample is stored (the bundled sample is never edited).
 Full rules: `maps/README.md`.
