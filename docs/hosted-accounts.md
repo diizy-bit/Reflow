@@ -34,7 +34,10 @@ Claude ──► POST /api/mcp ──► Bearer token verified on every call
 - **Database + Auth:** Supabase Postgres + Supabase Auth. Tables and
   Row Level Security are in
   `supabase/migrations/001_accounts_maps.sql`.
-- **Hosted MCP:** `api/mcp.ts` → `src/mcp/http.ts`. Stateless
+- **Hosted MCP:** `api/mcp.js` (bundled from `api-src/mcp.ts` by
+  `npm run build:api` — Vercel compiles `api/*.ts` in isolation and
+  does not bundle `../src/` imports, so the function ships as one
+  self-contained bundle) → `src/mcp/http.ts`. Stateless
   Streamable HTTP. It snapshots the caller's maps + proposals,
   runs the call against the same MCP server as the local stdio
   server (all 13 tools, same annotations), then flushes any writes

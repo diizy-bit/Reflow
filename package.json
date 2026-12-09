@@ -24,7 +24,8 @@
   "name": "reflow",
   "private": true,
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:api",
+    "build:api": "node scripts/build-api-mcp.mjs",
     "dev": "vite",
     "mcp": "npm run mcp:build --silent && node packages/mcp/dist/server.js",
     "mcp:build": "node scripts/build-mcp.mjs",
